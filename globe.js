@@ -25,7 +25,7 @@ const GLOBE=(()=>{
     const dt=Math.min(50,t-(t0||t));t0=t;
     if(but){const k=1-Math.pow(.004,dt/700),dx=angle(but[0],rot[0]),dy=but[1]-rot[1];rot=[rot[0]+dx*k,rot[1]+dy*k];zoom+=(but[2]-zoom)*k;if(Math.abs(dx)+Math.abs(dy)<.05&&Math.abs(but[2]-zoom)<.003)but=null}
     else if(!touche){rot[0]+=vit*dt/16;vit+=((choisi||calme.matches?0:.12)-vit)*.03}
-    R=Math.min(W,H-120)*.45*zoom;
+    R=Math.min(W,480,H-120)*.45*zoom;
     // appareil lent : on dessine un peu moins fin
     if(dt){lent=lent*.95+dt*.05;if(lent>30&&dpr>1.2){lent=16;qualite=Math.max(1.2,dpr*.75);taille()}}
     for(const[p,k]of[[sol,1],[haut,1.022],[ciel,1.06]])p.rotate(rot).translate([W/2,H/2]).scale(R*k);

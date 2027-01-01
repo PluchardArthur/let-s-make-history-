@@ -70,7 +70,7 @@ button.nu{background:none;color:inherit;text-decoration:underline;text-underline
 .haut-monde h1{font-size:clamp(32px,9.6vw,44px);text-align:center}
 .globe{flex:1;min-height:180px;margin-inline:-16px;position:relative}
 .haut-monde,.lieu,.pied{position:relative;z-index:1}.haut-monde{pointer-events:none}
-.globe canvas{position:absolute;inset:-60px 0;width:100%;height:calc(100% + 120px);touch-action:none;cursor:grab;outline-offset:-4px}
+.globe canvas{position:absolute;top:-60px;left:50%;width:100vw;margin-left:-50vw;height:calc(100% + 120px);touch-action:none;cursor:grab;outline-offset:-4px}
 .globe canvas:focus-visible{outline:3px solid var(--or)}
 .lieu{padding:14px 16px 16px}.lieu h2{font-size:26px}.lieu p{margin-top:4px;font-size:16px}.lieu>.or{width:100%;margin-top:12px}
 .tete-lieu{display:flex;justify-content:space-between;align-items:center;gap:8px}

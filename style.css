@@ -160,4 +160,73 @@ svg .main{transform-box:fill-box;transform-origin:50% 100%;animation:main .62s e
 @keyframes tient{0%,42%{opacity:1}44%,96%{opacity:0}100%{opacity:1}}
 @keyframes casse{0%,41%{transform:scale(0);opacity:1}56%{transform:scale(1.4);opacity:0}100%{transform:scale(0);opacity:0}}
 @media(max-height:640px){#jeu{gap:8px}.question{font-size:16px}.jauge i{width:28px;height:28px}.choix button{min-height:46px;font-size:15px}}
+
+/* ── grands écrans ── */
+.decor,.clavier{display:none}
+@media(hover:hover) and (pointer:fine){
+  .clavier{display:inline}
+  button:not(:disabled):hover{box-shadow:inset 0 0 0 99px rgba(28,20,32,.07)}
+  button.nu:hover{box-shadow:none;text-decoration-thickness:2px}
+}
+/* tablette ou fenêtre haute : une colonne plus large */
+@media(min-width:600px){
+  #jeu{max-width:640px}
+  .carte{width:min(100%,520px)}.scene::before{width:min(94%,490px)}
+  .question{font-size:21px}
+}
+/* ordinateur ou écran couché : image à gauche, texte à droite */
+@media(min-width:640px) and (min-aspect-ratio:1/1){
+  #jeu{--ecart:clamp(20px,4vw,64px);--haut:900px;max-width:1240px;max-height:var(--haut);position:relative;top:max(0px,(100% - var(--haut))/2);
+    display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:var(--ecart);row-gap:clamp(8px,2vh,18px);
+    padding:clamp(12px,3.5vh,36px) max(var(--ecart),env(safe-area-inset-right)) clamp(12px,3.5vh,36px) max(var(--ecart),env(safe-area-inset-left))}
+  #jeu>*{grid-column:2}
+  #jeu>.globe,#jeu>.affiche,#jeu>.scene{grid-column:1;grid-row:1/-1;min-height:0}
+
+  /* menu */
+  #jeu[data-vue=monde]{grid-template-rows:1fr auto minmax(0,auto) auto 1fr}
+  .haut-monde{grid-row:2}.lieu{grid-row:3;overflow-y:auto}#jeu[data-vue=monde]>.pied{grid-row:4}
+  .haut-monde h1{font-size:clamp(32px,5vw,64px);text-align:left}
+  .globe{margin-inline:0}
+  .globe canvas{position:fixed;inset:0;width:100vw;height:100%;margin:0}
+
+  /* histoire et chapitre */
+  #jeu[data-vue=histoire],#jeu[data-vue=chapitre]{grid-template-rows:1fr auto auto 1fr}
+  .titre,.chap{grid-row:2}#jeu[data-vue=histoire]>.pile,#jeu[data-vue=chapitre]>.or{grid-row:3}
+  .titre h1,.chap h1{font-size:clamp(34px,5vw,68px)}
+
+  /* carte : même format à toutes les tailles */
+  .scene{container-type:size;align-items:center}
+  .carte{width:min(100cqw,82cqh);height:min(122cqw,100cqh)}
+  .scene::before{inset:10px 0 -10px;width:min(94cqw,77cqh);height:min(122cqw,100cqh)}
+  #jeu[data-vue=carte]{grid-template-rows:auto 1fr auto auto auto 1fr}
+  .jauges{grid-row:1}.date{grid-row:3}.question{grid-row:4;font-size:clamp(17px,1.9vw,25px)}.choix{grid-row:5}
+  .choix button{min-height:clamp(46px,9vh,72px)}
+
+  /* après le choix : l'image reste, la feuille défile à droite */
+  .decor{display:flex}.decor .carte{cursor:default;animation:none;touch-action:auto}
+  #jeu[data-vue=revele],#jeu[data-vue=frise],#jeu[data-vue=corrige],#jeu[data-vue=crise],#jeu[data-vue=fin]{grid-template-rows:auto 1fr minmax(0,auto) auto 1fr}
+  .jauges~.defile{grid-row:3}.jauges~.defile~*{grid-row:4}
+
+  /* lecture : une seule colonne confortable */
+  #jeu[data-vue=journal],#jeu[data-vue=sauvegarde]{display:flex;max-width:760px}
+}
+/* très grand écran : tout grandit avec la fenêtre */
+@media(min-width:1600px) and (min-height:900px) and (min-aspect-ratio:1/1){
+  #jeu{--t:clamp(18px,min(1.05vw,1.9vh),34px);--haut:92vh;max-width:min(82vw,150vh)}
+  #jeu button,.titre p,.chap p,.feuille p,.lieu p,.date,.carte .nom,.effets{font-size:var(--t)}
+  #jeu button{min-height:calc(var(--t)*2.9)}#jeu .pause,#jeu .fermer{min-height:44px}#jeu .fermer{font-size:28px}
+  .titre h1,.chap h1,.haut-monde h1{font-size:calc(var(--t)*3.7)}
+  .question{font-size:calc(var(--t)*1.5)}.feuille h2{font-size:calc(var(--t)*1.9)}.feuille .an{font-size:calc(var(--t)*3.6)}
+  .jauge{font-size:calc(var(--t)*.8)}.jauge i{width:calc(var(--t)*2.3);height:calc(var(--t)*2.3)}
+  .histoire b{font-size:calc(var(--t)*1.1)}.histoire small,.frise .ligne small{font-size:calc(var(--t)*.85)}
+  .frise .ligne,.journal summary{font-size:var(--t)}.frise button,.frise .ligne,.journal summary{grid-template-columns:calc(var(--t)*3.4) 1fr}
+  .carte .avis{font-size:calc(var(--t)*1.3)}
+  #jeu[data-vue=journal],#jeu[data-vue=sauvegarde]{max-width:calc(var(--t)*46)}
+}
+/* écran couché très bas, comme un téléphone */
+@media(min-width:640px) and (min-aspect-ratio:1/1) and (max-height:480px){
+  .titre h1,.chap h1,.haut-monde h1{font-size:30px}
+  .titre p,.chap p{font-size:15px;margin-top:4px}
+  #jeu .pile{gap:4px}#jeu button{min-height:44px}.lieu{padding:10px 14px}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}svg .a[style*=flash],svg .a[style*=eclate],svg .a[style*=casse]{opacity:0}}

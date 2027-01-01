@@ -1,12 +1,12 @@
 # Let’s make history
 
-A mobile card game to learn history. Spin a 3D globe, pick a country, pick a story, and advise its leaders.
+A card game to learn history, on phone and computer. Spin a 3D globe, pick a country, pick a story, and advise its leaders.
 
 Play: https://lets-make-history.pages.dev
 
 ## How it works
 
-- One card, one crisis, two answers: swipe left or right.
+- One card, one crisis, two answers: swipe left or right, or use the arrow keys.
 - Keep four gauges above zero. At zero you face a crisis and replay the chapter.
 - After each choice, the game tells what really happened.
 - At the end of each chapter, put events back in order. Misplaced ones can come back later.

@@ -137,6 +137,8 @@ function reprendreChapitre(){
 /* ── écrans ── */
 let avant=[];
 const jauges=()=>{const R=P().run;return `<div class="jauges">${S().gauges.map((n,k)=>`<div class="jauge ${R.j[k]<=20?"bas":""}" role="img" aria-label="${n}: ${R.j[k]} out of 100"><b></b><i style="--v0:${avant[k]??R.j[k]}%;--v:${R.j[k]}%;--i:${ICO[k].replace(/"/g,"'")}"></i><span>${n}</span></div>`).join("")}<button class="pause" data-a="histoire" aria-label="Pause, your game is saved"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg></button></div>`};
+// grand écran : l'illustration reste à gauche du texte ; cachée sur téléphone
+const decor=()=>{const R=P().run;return `<div class="scene decor"><div class="carte">${carteSVG(par(R.main[Math.min(R.i,R.main.length-1)]))}</div></div>`};
 const libelle=c=>(P().run.choix[c.id]==="g"?c.g:c.e)[0].replace(/^./,x=>x.toLowerCase());
 const pied=()=>`<div class="pied"><button class="nu" data-a="journal">Journal</button><button class="nu" data-a="sauvegarde">Save</button><button class="nu" data-a="son" aria-pressed="${!MUSIQUE.coupe}">Music ${MUSIQUE.coupe?"off":"on"}</button></div>`;
 const feuilleMonde=()=>{
@@ -170,7 +172,7 @@ const ecrans={
   const R=P().run,c=S().chapters[R.chap];
   return `<div class="affiche haut">${carteSVG(par(R.main[R.main.length-1]))}</div>
   <div class="chap"><p class="ans">Chapter ${R.chap+1} of ${S().chapters.length}, ${c.de}–${c.a}</p><h1>${c.n}</h1><p>${c.txt}</p>
-  ${R.chap===0?`<p>Swipe the card left or right to decide. If a gauge drops to zero, you face a crisis.</p>`:`<p>Taxes are in: ${S().gauges[0]} +${IMPOTS}.</p>`}</div>
+  ${R.chap===0?`<p>Swipe the card left or right to decide<span class="clavier">, or use the ← and → keys</span>. If a gauge drops to zero, you face a crisis.</p>`:`<p>Taxes are in: ${S().gauges[0]} +${IMPOTS}.</p>`}</div>
   <button class="or" data-a="jouer">Take office</button>`},
  carte(){
   const R=P().run,c=par(R.main[R.i]);
@@ -180,29 +182,29 @@ const ecrans={
   <div class="choix"><button data-a="g">←&nbsp;${c.g[0]}</button><button data-a="d">${c.e[0]}&nbsp;→</button></div>`},
  revele(){
   const R=P().run,c=par(R.main[R.i]),co=R.choix[c.id],oui=co===c.h,ef=(co==="g"?c.g:c.e)[1];
-  return `${jauges()}<div class="defile"><div class="feuille"><span class="verdict ${oui?"oui":""}">${oui?"Just like in history":"Your story takes another path"}</span>
+  return `${decor()}${jauges()}<div class="defile"><div class="feuille"><span class="verdict ${oui?"oui":""}">${oui?"Just like in history":"Your story takes another path"}</span>
   <div class="an">${c.an}</div><h2>${c.t}</h2><p>${oui?"":`You chose “${(co==="g"?c.g:c.e)[0]}”. Here is what really happened. `}${c.r}</p>
   <div class="effets">${S().gauges.map((n,k)=>ef[k]?`<span>${n} <b>${ef[k]>0?"+":"−"}${Math.abs(ef[k])}</b></span>`:"").join("")}</div></div></div>
   <button class="or" data-a="suite">Continue</button>`},
  frise(){
   const R=P().run;
-  return `${jauges()}<div class="defile"><div class="feuille"><h2>Put history back in order</h2><p>Tap the events from oldest to most recent. Each one in the right place strengthens your weakest gauge.</p>
+  return `${decor()}${jauges()}<div class="defile"><div class="feuille"><h2>Put history back in order</h2><p>Tap the events from oldest to most recent. Each one in the right place strengthens your weakest gauge.</p>
   <ol class="frise">${R.frise.map(id=>{const n=R.ordre.indexOf(id);return `<li><button data-f="${id}" class="${n>=0?"pris":""}"><span class="num">${n>=0?n+1:"?"}</span><span>${par(id).t}</span></button></li>`}).join("")}</ol></div></div>
   ${R.ordre.length===R.frise.length?`<button class="or" data-a="corriger">Check</button>`:`<button data-a="effacer" ${R.ordre.length?"":"disabled style='opacity:.5'"}>Clear the order</button>`}`},
  corrige(){
   const R=P().run,ok=R.vrai.filter(v=>v.ok).length,n=R.vrai.length;
-  return `${jauges()}<div class="defile"><div class="feuille"><h2>${ok===n?"Perfect timeline":`${ok} out of ${n} in the right place`}</h2>
+  return `${decor()}${jauges()}<div class="defile"><div class="feuille"><h2>${ok===n?"Perfect timeline":`${ok} out of ${n} in the right place`}</h2>
   ${ok===n?"":`<p>The misplaced events can come back in a later timeline.</p>`}
   <ol class="frise">${R.vrai.map(v=>`<li class="ligne ${v.ok?"ok":""}"><span class="num">${par(v.id).an}</span><span>${par(v.id).t}<small>${v.ok?"Right place":"To review"}</small></span></li>`).join("")}</ol></div></div>
   <button class="or" data-a="finchap">${R.chap+1<S().chapters.length?"Next chapter":"See my results"}</button>`},
  crise(){
   const R=P().run,c=S().crises[R.crise];
-  return `${jauges()}<div class="defile"><div class="feuille"><span class="verdict">${S().gauges[R.crise]} at zero</span><h2>${c[0]}</h2><p>${c[1]}</p><p>What you discovered stays in your journal. You can play this chapter again, differently.</p></div></div>
+  return `${decor()}${jauges()}<div class="defile"><div class="feuille"><span class="verdict">${S().gauges[R.crise]} at zero</span><h2>${c[0]}</h2><p>${c[1]}</p><p>What you discovered stays in your journal. You can play this chapter again, differently.</p></div></div>
   <div class="pile"><button class="or" data-a="rejouer">Replay “${S().chapters[R.chap].n}”</button><button class="nu" data-a="monde">Back to the globe</button></div>`},
  fin(){
   const s=S(),R=P().run,ids=Object.keys(R.choix),id=ids.filter(i=>R.choix[i]===par(i).h).length,div=s.cards.filter(c=>R.choix[c.id]&&R.choix[c.id]!==c.h);
   const fort=R.j.indexOf(Math.max(...R.j)),reste=s.cards.length-Object.keys(P().vus).length;
-  return `${jauges()}<div class="defile"><div class="feuille"><span class="verdict oui">${s.from}–${s.to}</span><h2>${s.endings[fort]}</h2>
+  return `${decor()}${jauges()}<div class="defile"><div class="feuille"><span class="verdict oui">${s.from}–${s.to}</span><h2>${s.endings[fort]}</h2>
   <p>You followed history ${id} times out of ${ids.length}, and placed ${R.bons} of ${R.total} events correctly in the timelines.</p>
   ${reste?`<p>You still have ${pl(reste,"event")} to discover: you will see them first in your next game.</p>`:`<p>You discovered all ${s.cards.length} events.</p>`}
   ${div.length?`<p><b>Where your country took another path</b></p><ol class="frise">${div.map(c=>`<li class="ligne"><span class="num">${c.an}</span><span>${c.t}<small>Your choice: ${libelle(c)}</small></span></li>`).join("")}</ol>`:""}</div></div>
@@ -222,6 +224,7 @@ function rendre(v){
   document.documentElement.style.setProperty("--fond",vue==="monde"||(HORS.includes(vue)&&origine==="monde")?"#a8202c":ch.fond);
   MUSIQUE.jouer(HORS.includes(vue)&&!(vue==="histoire"&&P().run&&P().run.phase!=="fin")||vue==="fin"?"menu":ch.music);
   sauver();
+  $.dataset.vue=vue;
   $.innerHTML=ecrans[vue]();
   if(vue==="carte")brancher();
   if(vue==="monde")monterGlobe();

@@ -1,0 +1,75 @@
+:root{--fond:#a8202c;--encre:#1c1420;--papier:#fff;--or:#ffd257;--titre:"Abril Fatface",Didot,"Bodoni 72",Georgia,serif;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--fond);color:#fff;font:16px/1.45 "Libre Franklin",system-ui,sans-serif;overflow:hidden;transition:background .6s;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p,ol{margin:0;padding:0}
+h1,h2{font-family:var(--titre);font-weight:400;line-height:1.05;text-wrap:balance}
+button{font:600 16px/1.2 "Libre Franklin",system-ui,sans-serif;border:0;border-radius:12px;min-height:50px;padding:10px 16px;cursor:pointer;background:#fff;color:var(--encre)}
+button:focus-visible{outline:3px solid var(--or);outline-offset:3px}
+button:active{transform:scale(.98)}
+button.or{background:var(--or)}
+button.nu{background:none;color:inherit;text-decoration:underline;text-underline-offset:4px}
+#jeu{height:100%;max-width:480px;margin:auto;display:flex;flex-direction:column;gap:12px;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.defile{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.pile{display:grid;gap:10px}
+
+/* jauges */
+.jauges{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.jauge{display:grid;justify-items:center;gap:3px;font-size:13px;position:relative;padding-top:9px}
+.jauge i{width:36px;height:36px;--m:0;background:linear-gradient(to top,#fff var(--v),rgba(255,255,255,.28) var(--v));-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.jauge.bas i{background:linear-gradient(to top,var(--or) var(--v),rgba(255,255,255,.28) var(--v))}
+.jauge b{position:absolute;top:0;width:0;height:0;border-radius:50%;background:#fff;transform:translateY(-50%);margin-top:3px;transition:.15s}
+.jauge b.p{width:6px;height:6px}.jauge b.g{width:11px;height:11px}
+.jauge span em{font-style:normal;font-weight:700}
+
+/* carte */
+.date{font-size:15px;font-weight:600;opacity:.9;display:flex;justify-content:space-between;gap:8px}
+.question{font-size:18px;line-height:1.38;font-weight:500}
+.scene{flex:1;min-height:150px;position:relative;display:flex;justify-content:center}
+.scene::before{content:"";position:absolute;inset:8px 0 -5px;margin:auto;width:min(94%,370px);border-radius:20px;background:rgba(0,0,0,.25)}
+.carte{position:relative;width:min(100%,390px);height:100%;border-radius:20px;overflow:hidden;background:#fff;border:5px solid #fff;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;animation:entre .35s ease-out}
+.carte.lache{transition:transform .28s ease-in}
+.carte svg{display:block;width:100%;height:100%;border-radius:14px;pointer-events:none}
+.carte .nom{position:absolute;left:0;right:0;bottom:0;background:#fff;color:var(--encre);padding:8px 12px 4px;font-weight:600;text-align:center;font-size:15px}
+.carte .avis{position:absolute;top:0;left:0;right:0;padding:16px 18px 18px;background:var(--encre);color:#fff;font-weight:700;font-size:19px;opacity:0;pointer-events:none}
+.choix{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choix button:first-child{text-align:left}.choix button:last-child{text-align:right}
+@keyframes entre{from{transform:translateY(24px) scale(.95);opacity:0}}
+
+/* panneau blanc : révélation, frise, journal */
+.feuille{background:var(--papier);color:var(--encre);border-radius:20px;padding:20px 18px;animation:entre .3s ease-out}
+.feuille h2{font-size:32px}
+.feuille .an{font-family:var(--titre);font-size:60px;line-height:.95;color:var(--fond)}
+.feuille p{margin-top:12px;font-size:17px}
+.verdict{display:inline-block;border-radius:8px;padding:5px 10px;font-weight:600;font-size:15px;background:#1c1420;color:#fff;margin-bottom:14px}
+.verdict.oui{background:var(--or);color:var(--encre)}
+.effets{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;padding-top:12px;border-top:2px solid #e9e4ea;font-size:15px}
+.effets b{font-variant-numeric:tabular-nums}
+
+/* affiches : titre, chapitre, fin */
+.affiche{flex:1;min-height:0;position:relative;border-radius:24px;overflow:hidden;background:#fff;border:6px solid #fff}
+.affiche svg{width:100%;height:100%;display:block;border-radius:17px}
+.affiche.haut{min-height:150px}
+.titre h1{font-size:clamp(44px,14vw,66px)}
+.titre p,.chap p{font-size:17px;margin-top:8px}
+.chap h1{font-size:clamp(44px,13vw,60px)}
+.chap .ans{font-weight:600;font-size:18px}
+
+/* frise */
+.frise{list-style:none;display:grid;gap:8px;margin-top:14px}
+.frise button,.frise .ligne{width:100%;display:grid;grid-template-columns:52px 1fr;align-items:center;gap:10px;text-align:left;background:#f1edf3;color:var(--encre);border-radius:12px;padding:10px;min-height:56px;font-weight:600}
+.frise .num{font-family:var(--titre);font-weight:400;font-size:26px;text-align:center;color:var(--fond)}
+.frise .pris{background:var(--encre);color:#fff}.frise .pris .num{color:var(--or)}
+.frise .ligne small{display:block;font-weight:400;font-size:14px}
+.frise .ok{background:#ffe9a8}
+
+/* journal */
+.journal details{border-bottom:2px solid #e9e4ea}
+.journal summary{display:grid;grid-template-columns:56px 1fr;align-items:center;min-height:48px;cursor:pointer;font-weight:600;list-style:none}
+.journal summary::-webkit-details-marker{display:none}
+.journal summary b{font-family:var(--titre);font-weight:400;font-size:20px}
+.journal details p{margin:0 0 14px;font-size:16px}
+.journal .vide{color:#6c6472;font-weight:400}
+.journal h3{margin:22px 0 4px;font-size:18px}
+@media(max-height:640px){#jeu{gap:8px}.question{font-size:16px}.jauge i{width:28px;height:28px}.choix button{min-height:46px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

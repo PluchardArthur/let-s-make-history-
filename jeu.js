@@ -1,5 +1,8 @@
+// Rules, screens and saves. Everything about history lives in stories/.
 {
-const J=["Trésor","Union","Opinion","Diplomatie"];
+for(const S of STORIES)for(const c of S.cards){c.ch=S.chapters[c.c];c.st=S}
+const TOUTES=STORIES.flatMap(S=>S.cards);
+const CENTRES={"840":[-98,39]};
 const ico=p=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${p}</svg>`)}")`;
 const ICO=[
  `<path fill-rule="evenodd" d="M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zm-1.200 4h2.400v1.600c1.800.3 3 1.400 3.100 3h-2.500c-.1-.7-.8-1.100-1.800-1.100-1.100 0-1.700.4-1.700 1 0 .7.700.9 2.300 1.200 2.200.5 3.900 1.200 3.900 3.300 0 1.800-1.300 2.900-3.300 3.200V19h-2.400v-1.800c-2-.3-3.300-1.500-3.400-3.300h2.500c.1.900.9 1.400 2.200 1.400 1.200 0 1.900-.4 1.900-1.100s-.6-1-2.300-1.300c-2.200-.4-3.900-1.100-3.900-3.200 0-1.700 1.200-2.800 3-3.100z"/>`,
@@ -7,30 +10,29 @@ const ICO=[
  `<circle cx="12" cy="6.500" r="4.500"/><path d="M3.500 23c0-7 3-10.500 8.500-10.500s8.500 3.500 8.500 10.500z"/><circle cx="3.800" cy="9.500" r="2.800"/><circle cx="20.200" cy="9.500" r="2.800"/><path d="M0 21c0-4 1-7.500 4.500-7.500L2.500 21zM24 21c0-4-1-7.500-4.500-7.500L21.500 21z"/>`,
  `<path d="M2 17h20l-3.500 6h-13zM11 1h2v15h-2zM14 3c6 3 6 9 0 12zM10 4c-7 4-7 8-6 11h6z"/>`
 ].map(ico);
-const CRISES=[
- ["Les caisses sont vides","Plus de solde pour les soldats, plus de crédit auprès des banques. Le gouvernement ne peut plus rien décider."],
- ["L'Union éclate","Plusieurs États claquent la porte. Il n'y a plus de nation à conseiller."],
- ["Le peuple se soulève","Plus personne n'écoute le gouvernement. Ton conseil est le premier qu'on accuse."],
- ["Le pays est isolé","Plus d'alliés, plus de traités respectés. À l'étranger, la parole des États-Unis ne vaut plus rien."]
-];
+// CLE garde son nom d'origine pour retrouver les parties déjà enregistrées
 const CLE="le-conseiller-v1", PAR_CHAP=6, IMPOTS=15, $=document.getElementById("jeu");
-const par=id=>CARTES.find(c=>c.id===id);
+const par=id=>TOUTES.find(c=>c.id===id);
+const S=()=>STORIES.find(s=>s.id===E.actif);      // l'histoire ouverte
+const P=()=>E.h[E.actif];                          // sa progression
 const melange=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const neuf=()=>({vus:{},revoir:[],run:null});
+const vide=()=>({vus:{},revoir:[],run:null});
+const neuf=()=>({v:2,actif:STORIES[0].id,h:Object.fromEntries(STORIES.map(s=>[s.id,vide()]))});
+const pl=(n,m)=>`${n} ${m}${n===1?"":"s"}`;
+const titreDe=s=>`${s.title}, ${s.from}–${s.to===2026?"today":s.to}`;
 let E=neuf();
 
 /* ── sauvegarde ── */
 // Tout ce qui est relu (navigateur ou code collé) passe par valider() : rien d'inattendu n'entre dans le jeu.
 const PHASES=["chapitre","carte","revele","frise","corrige","crise","fin"];
-function valider(s){
-  if(!s||typeof s!=="object"||!s.vus||typeof s.vus!=="object")return null;
-  const N=neuf(),id=x=>typeof x==="string"&&!!par(x),ent=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
+function validerUne(s,st){
+  const N=vide();if(!s||typeof s!=="object"||!s.vus||typeof s.vus!=="object")return N;
+  const id=x=>typeof x==="string"&&par(x)?.st===st,ent=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
   const ids=l=>Array.isArray(l)&&l.every(id)&&new Set(l).size===l.length, jau=l=>Array.isArray(l)&&l.length===4&&l.every(v=>ent(v,0,100));
   for(const k of Object.keys(s.vus))if(id(k))N.vus[k]=1;
   if(Array.isArray(s.revoir))N.revoir=[...new Set(s.revoir.filter(id))];
-  if(Number.isFinite(s.date))N.date=s.date;
   const R=s.run;
-  if(R&&typeof R==="object"&&ent(R.chap,0,CHAPITRES.length-1)&&PHASES.includes(R.phase)&&ids(R.main)&&R.main.length&&R.main.every(x=>par(x).c===R.chap)
+  if(R&&typeof R==="object"&&ent(R.chap,0,st.chapters.length-1)&&PHASES.includes(R.phase)&&ids(R.main)&&R.main.length&&R.main.every(x=>par(x).c===R.chap)
     &&ent(R.i,0,R.main.length)&&jau(R.j)&&jau(R.debut)&&ent(R.bons,0,1e6)&&ent(R.total,0,1e6)&&R.choix&&typeof R.choix==="object"){
     const C={};for(const k in R.choix)if(id(k)&&(R.choix[k]==="g"||R.choix[k]==="d"))C[k]=R.choix[k];
     const ok={chapitre:true,fin:true,carte:R.i<R.main.length,revele:R.i<R.main.length&&!!C[R.main[R.i]],crise:ent(R.crise,0,3),
@@ -45,165 +47,200 @@ function valider(s){
   }
   return N;
 }
+function valider(s,base){
+  if(!s||typeof s!=="object")return null;
+  const N=base?JSON.parse(JSON.stringify(base)):neuf();
+  if(s.v===2&&s.h&&typeof s.h==="object"){for(const st of STORIES)N.h[st.id]=validerUne(s.h[st.id],st);if(STORIES.some(x=>x.id===s.actif))N.actif=s.actif}
+  else if(s.vus&&typeof s.vus==="object"){N.h.us1=validerUne(s,STORIES.find(x=>x.id==="us1"));N.actif="us1"} // parties d'avant les histoires multiples
+  else return null;
+  if(Number.isFinite(s.date))N.date=s.date;
+  return N;
+}
 const lire=()=>{try{return valider(JSON.parse(localStorage.getItem(CLE)))}catch{return null}};
-const contenu=()=>JSON.stringify({...E,date:0});
+const contenu=()=>JSON.stringify(E.h);
 let dernier="",bloque=false;
 function sauver(){
   const c=contenu();
   if(c!==dernier){if(dernier&&aJoue())E.date=Date.now();dernier=c}
   try{localStorage.setItem(CLE,JSON.stringify(E));bloque=false}catch{bloque=true}
 }
-const aJoue=()=>!!E.run||Object.keys(E.vus).length>0;
-const faireCode=()=>"LMH1."+btoa(JSON.stringify({vus:E.vus,revoir:E.revoir,run:E.run})).replace(/=+$/,"");
+const aJoue=()=>Object.values(E.h).some(p=>p.run||Object.keys(p.vus).length);
+const faireCode=()=>"LMH2."+btoa(JSON.stringify({v:2,actif:E.actif,h:E.h})).replace(/=+$/,"");
 function lireCode(t){
-  const m=t.replace(/\s+/g,"").match(/^LMH1\.([A-Za-z0-9+/]+)$/);
+  const m=t.replace(/\s+/g,"").match(/^LMH([12])\.([A-Za-z0-9+/]+)$/);
   if(!m)return null;
-  try{return valider(JSON.parse(atob(m[1])))}catch{return null}
+  try{return valider(JSON.parse(atob(m[2])),m[1]==="1"?E:null)}catch{return null}
 }
 function quand(){
-  if(bloque)return "Ton navigateur bloque l'enregistrement. Garde un code de sauvegarde.";
-  if(!aJoue())return "Ta partie s'enregistrera toute seule.";
-  if(!E.date)return "Partie enregistrée";
-  const d=new Date(E.date),h=d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
-  return d.toDateString()===new Date().toDateString()?`Partie enregistrée à ${h}`:`Partie enregistrée le ${d.toLocaleDateString("fr-FR",{day:"numeric",month:"long"})} à ${h}`;
+  if(bloque)return "Your browser blocks saving. Keep a save code.";
+  if(!aJoue())return "Your game will save itself.";
+  if(!E.date)return "Game saved";
+  const d=new Date(E.date),h=d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+  return d.toDateString()===new Date().toDateString()?`Game saved at ${h}`:`Game saved on ${d.toLocaleDateString("en-GB",{day:"numeric",month:"long"})} at ${h}`;
 }
-const resume=S=>{const n=Object.keys(S.vus).length,R=S.run;return `${R?(R.phase==="fin"?"partie terminée":`époque « ${CHAPITRES[R.chap].n} »`):"aucune partie en cours"}, ${n} événement${n>1?"s":""} dans le journal`};
-let recu=null,message="",sur=false;
+const etat=(p,s)=>!p.run?"Not started":p.run.phase==="fin"?"Finished":`Chapter ${p.run.chap+1} of ${s.chapters.length}`;
+const resume=N=>STORIES.map(s=>`${s.title}: ${etat(N.h[s.id],s).toLowerCase()}, ${pl(Object.keys(N.h[s.id].vus).length,"event")} found`).join(". ");
+let recu=null,message="",sur=false,lieu=null; // lieu : pays touché sur le globe {id,nom}
 
 /* ── règles ── */
 function ouvrirChapitre(n){
-  const R=E.run, dispo=CARTES.filter(c=>c.c===n);
+  const p=P(),R=p.run,dispo=S().cards.filter(c=>c.c===n);
   // jamais vues d'abord, puis ratées, puis au hasard ; toujours jouées dans l'ordre du temps
-  const note=c=>(E.vus[c.id]?0:2)+(E.revoir.includes(c.id)?1:0);
+  const note=c=>(p.vus[c.id]?0:2)+(p.revoir.includes(c.id)?1:0);
   const main=melange(dispo).sort((a,b)=>note(b)-note(a)).slice(0,PAR_CHAP).map(c=>c.id);
-  Object.assign(R,{chap:n,i:0,main:CARTES.filter(c=>main.includes(c.id)).map(c=>c.id),debut:[...R.j],phase:"chapitre"});
+  Object.assign(R,{chap:n,i:0,main:dispo.filter(c=>main.includes(c.id)).map(c=>c.id),debut:[...R.j],phase:"chapitre"});
 }
 function nouvelle(){
   // une partie en cours n'est jamais effacée sans confirmation
-  if(E.run&&E.run.phase!=="fin"&&!sur){sur=true;return rendre("titre")}
+  if(P().run&&P().run.phase!=="fin"&&!sur){sur=true;return rendre("histoire")}
   sur=false;navigator.storage?.persist?.().catch(()=>{});
-  E.run={j:[50,50,50,50],choix:{},bons:0,total:0};ouvrirChapitre(0);rendre()}
+  P().run={j:[50,50,50,50],choix:{},bons:0,total:0};ouvrirChapitre(0);rendre();
+}
 function choisir(cote){
-  const R=E.run,c=par(R.main[R.i]),ef=(cote==="g"?c.g:c.e)[1];
+  const R=P().run,c=par(R.main[R.i]),ef=(cote==="g"?c.g:c.e)[1];
   R.j=R.j.map((v,k)=>Math.max(0,Math.min(100,v+ef[k])));
-  R.choix[c.id]=cote;E.vus[c.id]=1;R.phase="revele";rendre();
+  R.choix[c.id]=cote;P().vus[c.id]=1;R.phase="revele";rendre();
 }
 function suite(){
-  const R=E.run,k=R.j.findIndex(v=>v<=0);
+  const R=P().run,k=R.j.findIndex(v=>v<=0);
   if(k>=0){R.crise=k;R.phase="crise"}
   else if(++R.i<R.main.length)R.phase="carte";
   else preparerFrise();
   rendre();
 }
 function preparerFrise(){
-  const R=E.run,ans=new Set,pris=[];
+  const R=P().run,ans=new Set,pris=[];
   const ajoute=(ids,max)=>{for(const id of ids){if(pris.length>=max)break;const a=par(id).an;if(!ans.has(a)){ans.add(a);pris.push(id)}}};
-  ajoute(melange(E.revoir.filter(id=>!R.main.includes(id)&&par(id).c<=R.chap)),2);
+  ajoute(melange(P().revoir.filter(id=>!R.main.includes(id)&&par(id).c<=R.chap)),2);
   ajoute(melange(R.main),4);
   R.frise=melange(pris);R.ordre=[];R.phase="frise";
 }
 function corriger(){
-  const R=E.run,vrai=[...R.frise].sort((a,b)=>par(a).an-par(b).an);
+  const p=P(),R=p.run,vrai=[...R.frise].sort((a,b)=>par(a).an-par(b).an);
   R.vrai=vrai.map((id,i)=>({id,ok:R.ordre[i]===id}));
   const ok=R.vrai.filter(v=>v.ok).length;
-  for(const v of R.vrai){E.revoir=E.revoir.filter(x=>x!==v.id);if(!v.ok)E.revoir.push(v.id)}
+  for(const v of R.vrai){p.revoir=p.revoir.filter(x=>x!==v.id);if(!v.ok)p.revoir.push(v.id)}
   R.bons+=ok;R.total+=vrai.length;
   for(let n=0;n<ok;n++){const k=R.j.indexOf(Math.min(...R.j));R.j[k]=Math.min(100,R.j[k]+5)}
   R.phase="corrige";rendre();
 }
 function finChapitre(){
-  if(E.run.chap+1<CHAPITRES.length){E.run.j[0]=Math.min(100,E.run.j[0]+IMPOTS);ouvrirChapitre(E.run.chap+1)}else E.run.phase="fin";
+  const R=P().run;
+  if(R.chap+1<S().chapters.length){R.j[0]=Math.min(100,R.j[0]+IMPOTS);ouvrirChapitre(R.chap+1)}else R.phase="fin";
   rendre();
 }
 function reprendreChapitre(){
-  const R=E.run,ids=CARTES.filter(c=>c.c===R.chap).map(c=>c.id);
-  ids.forEach(id=>delete R.choix[id]);R.j=R.debut.map(v=>Math.max(v,40));ouvrirChapitre(R.chap);rendre();
+  const R=P().run;
+  S().cards.filter(c=>c.c===R.chap).forEach(c=>delete R.choix[c.id]);R.j=R.debut.map(v=>Math.max(v,40));ouvrirChapitre(R.chap);rendre();
 }
 
 /* ── écrans ── */
 let avant=[];
-const jauges=()=>`<div class="jauges">${J.map((n,k)=>`<div class="jauge ${E.run.j[k]<=20?"bas":""}" role="img" aria-label="${n} : ${E.run.j[k]} sur 100"><b></b><i style="--v0:${avant[k]??E.run.j[k]}%;--v:${E.run.j[k]}%;--i:${ICO[k].replace(/"/g,"'")}"></i><span>${n}</span></div>`).join("")}<button class="pause" data-a="titre" aria-label="Pause, la partie est enregistrée"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg></button></div>`;
+const jauges=()=>{const R=P().run;return `<div class="jauges">${S().gauges.map((n,k)=>`<div class="jauge ${R.j[k]<=20?"bas":""}" role="img" aria-label="${n}: ${R.j[k]} out of 100"><b></b><i style="--v0:${avant[k]??R.j[k]}%;--v:${R.j[k]}%;--i:${ICO[k].replace(/"/g,"'")}"></i><span>${n}</span></div>`).join("")}<button class="pause" data-a="histoire" aria-label="Pause, your game is saved"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg></button></div>`};
+const libelle=c=>(P().run.choix[c.id]==="g"?c.g:c.e)[0].replace(/^./,x=>x.toLowerCase());
+const pied=()=>`<div class="pied"><button class="nu" data-a="journal">Journal</button><button class="nu" data-a="sauvegarde">Save</button><button class="nu" data-a="son" aria-pressed="${!MUSIQUE.coupe}">Music ${MUSIQUE.coupe?"off":"on"}</button></div>`;
+const feuilleMonde=()=>{
+  if(!lieu)return `<h2>Pick a place</h2><p>Spin the globe and tap a country to find its stories.</p><button class="or" data-a="lieu" data-id="840">United States, ${pl(STORIES.length,"story").replace("storys","stories")}</button>`;
+  const hs=STORIES.filter(s=>s.country===lieu.id);
+  return `<div class="tete-lieu"><h2>${hs[0]?.place||lieu.nom}</h2><button class="fermer" data-a="fermer" aria-label="Back to the whole globe">×</button></div>
+  ${hs.length?hs.map((s,n)=>{const p=E.h[s.id],vus=Object.keys(p.vus).length;return `<button class="histoire" data-a="ouvrir" data-id="${s.id}"><span class="num">${n+1}</span><span><b>${s.title}</b><small>${s.from}–${s.to===2026?"today":s.to} · ${etat(p,s)}</small><i class="barre"><i style="width:${vus/s.cards.length*100}%"></i></i></span></button>`}).join(""):`<p>No story here yet. The gold countries on the globe have one.</p>`}`;
+};
 const ecrans={
- titre(){
-  const R=E.run,nb=Object.keys(E.vus).length;
-  return `<div class="affiche">${carteSVG(par("decl"))}</div>
-  <div class="titre"><h1 lang="en">Let’s make history</h1><p>Les États-Unis de 1776 à 1865. À chaque crise, c'est toi qu'on écoute.</p></div>
-  <div class="pile">${R&&R.phase!=="fin"?`<button class="or" data-a="reprendre">Reprendre : ${CHAPITRES[R.chap].n}, ${CHAPITRES[R.chap].de}-${CHAPITRES[R.chap].a}</button><button data-a="nouvelle">${sur?"Oui, effacer cette partie":"Recommencer en 1776"}</button>`:`<button class="or" data-a="nouvelle">Commencer en 1776</button>`}
-  <div class="deux"><button class="nu" data-a="journal">Journal : ${nb} sur ${CARTES.length}</button><button class="nu" data-a="sauvegarde">Sauvegarde</button></div>
-  <p class="etat">${sur?"Ton journal sera conservé.":quand()}</p></div>`},
+ monde(){
+  return `<header class="haut-monde"><h1>Let’s make history</h1></header>
+  <div class="globe"><canvas id="globe" tabindex="0" role="img" aria-label="World globe. Drag to spin it, tap a country to see its stories."></canvas></div>
+  <div class="feuille lieu" id="lieu">${feuilleMonde()}</div>${pied()}`},
+ histoire(){
+  const s=S(),p=P(),R=p.run,n=STORIES.filter(x=>x.country===s.country).indexOf(s)+1;
+  return `<div class="affiche">${carteSVG(par(s.cover))}</div>
+  <div class="titre"><p class="ans">${s.place}, story ${n}</p><h1>${s.title}</h1><p>${s.intro}</p></div>
+  <div class="pile">${R&&R.phase!=="fin"?`<button class="or" data-a="reprendre">Resume: ${s.chapters[R.chap].n}, ${s.chapters[R.chap].de}–${s.chapters[R.chap].a}</button><button data-a="nouvelle">${sur?"Yes, erase this game":`Start over in ${s.from}`}</button>`:`<button class="or" data-a="nouvelle">Start in ${s.from}</button>`}
+  <div class="pied"><button class="nu" data-a="monde">Globe</button><button class="nu" data-a="journal">Journal</button><button class="nu" data-a="son" aria-pressed="${!MUSIQUE.coupe}">Music ${MUSIQUE.coupe?"off":"on"}</button></div>
+  <p class="etat">${sur?"Your journal will be kept.":quand()}</p></div>`},
  sauvegarde(){
-  return `<div class="defile"><div class="feuille"><h2>Sauvegarde</h2><p><b>${quand()}</b></p>
-  <p>Le jeu enregistre après chaque geste, sur cet appareil. Pour continuer ailleurs, ou par sécurité, garde ce code.</p>
-  ${aJoue()?`<textarea id="moncode" readonly rows="3" aria-label="Mon code de sauvegarde">${faireCode()}</textarea><button class="plein" data-a="copier">Copier mon code</button>`:`<p>Tu auras un code dès que tu auras commencé à jouer.</p>`}
-  <h3>Reprendre avec un code</h3>
-  <textarea id="code" rows="3" placeholder="Colle ton code ici" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Code à restaurer"></textarea>
-  ${recu?`<p>Ce code contient : ${resume(recu)}.${aJoue()?" Il remplacera ta progression actuelle.":""}</p><button class="plein" data-a="restaurer">Remplacer et continuer</button>`:`<button class="plein" data-a="verifier">Lire ce code</button>`}
+  return `<div class="defile"><div class="feuille"><h2>Save</h2><p><b>${quand()}</b></p>
+  <p>The game saves after every move, on this device. To continue somewhere else, or just to be safe, keep this code.</p>
+  ${aJoue()?`<textarea id="moncode" readonly rows="3" aria-label="My save code">${faireCode()}</textarea><button class="plein" data-a="copier">Copy my code</button>`:`<p>You will get a code as soon as you start playing.</p>`}
+  <h3>Continue with a code</h3>
+  <textarea id="code" rows="3" placeholder="Paste your code here" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Code to restore"></textarea>
+  ${recu?`<p>After loading, you will have: ${resume(recu)}.${aJoue()?" This replaces your current progress.":""}</p><button class="plein" data-a="restaurer">Load and continue</button>`:`<button class="plein" data-a="verifier">Read this code</button>`}
   <p class="message" role="status">${message}</p></div></div>
-  <button class="or" data-a="titre">Retour</button>`},
+  <button class="or" data-a="retour">Back</button>`},
  chapitre(){
-  const R=E.run,c=CHAPITRES[R.chap];
+  const R=P().run,c=S().chapters[R.chap];
   return `<div class="affiche haut">${carteSVG(par(R.main[R.main.length-1]))}</div>
-  <div class="chap"><p class="ans">Époque ${R.chap+1} sur ${CHAPITRES.length}, ${c.de}-${c.a}</p><h1>${c.n}</h1><p>${c.txt}</p>
-  ${R.chap===0?`<p>Glisse la carte à gauche ou à droite pour trancher. Si une jauge tombe à zéro, c'est la crise.</p>`:`<p>Les impôts sont rentrés : Trésor +${IMPOTS}.</p>`}</div>
-  <button class="or" data-a="jouer">Entrer en fonction</button>`},
+  <div class="chap"><p class="ans">Chapter ${R.chap+1} of ${S().chapters.length}, ${c.de}–${c.a}</p><h1>${c.n}</h1><p>${c.txt}</p>
+  ${R.chap===0?`<p>Swipe the card left or right to decide. If a gauge drops to zero, you face a crisis.</p>`:`<p>Taxes are in: ${S().gauges[0]} +${IMPOTS}.</p>`}</div>
+  <button class="or" data-a="jouer">Take office</button>`},
  carte(){
-  const R=E.run,c=par(R.main[R.i]);
-  return `${jauges()}<div class="date"><span>${c.d}</span><span>${R.i+1} sur ${R.main.length}</span></div>
+  const R=P().run,c=par(R.main[R.i]);
+  return `${jauges()}<div class="date"><span>${c.d}</span><span>${R.i+1} of ${R.main.length}</span></div>
   <p class="question">${c.q}</p>
   <div class="scene"><div class="carte" id="carte">${carteSVG(c)}<div class="avis"></div><div class="nom">${c.qui}</div></div></div>
   <div class="choix"><button data-a="g">←&nbsp;${c.g[0]}</button><button data-a="d">${c.e[0]}&nbsp;→</button></div>`},
  revele(){
-  const R=E.run,c=par(R.main[R.i]),co=R.choix[c.id],oui=co===c.h,ef=(co==="g"?c.g:c.e)[1];
-  return `${jauges()}<div class="defile"><div class="feuille"><span class="verdict ${oui?"oui":""}">${oui?"Comme dans l'Histoire":"Ton histoire diverge"}</span>
-  <div class="an">${c.an}</div><h2>${c.t}</h2><p>${oui?"":`Tu as choisi « ${(co==="g"?c.g:c.e)[0].replace(/^./,x=>x.toLowerCase())} ». Voici ce qui s'est vraiment passé. `}${c.r}</p>
-  <div class="effets">${J.map((n,k)=>ef[k]?`<span>${n} <b>${ef[k]>0?"+":"−"}${Math.abs(ef[k])}</b></span>`:"").join("")}</div></div></div>
-  <button class="or" data-a="suite">Continuer</button>`},
+  const R=P().run,c=par(R.main[R.i]),co=R.choix[c.id],oui=co===c.h,ef=(co==="g"?c.g:c.e)[1];
+  return `${jauges()}<div class="defile"><div class="feuille"><span class="verdict ${oui?"oui":""}">${oui?"Just like in history":"Your story takes another path"}</span>
+  <div class="an">${c.an}</div><h2>${c.t}</h2><p>${oui?"":`You chose “${(co==="g"?c.g:c.e)[0]}”. Here is what really happened. `}${c.r}</p>
+  <div class="effets">${S().gauges.map((n,k)=>ef[k]?`<span>${n} <b>${ef[k]>0?"+":"−"}${Math.abs(ef[k])}</b></span>`:"").join("")}</div></div></div>
+  <button class="or" data-a="suite">Continue</button>`},
  frise(){
-  const R=E.run;
-  return `${jauges()}<div class="defile"><div class="feuille"><h2>Remets l'Histoire en ordre</h2><p>Touche les événements du plus ancien au plus récent. Chaque bonne place renforce ta jauge la plus faible.</p>
+  const R=P().run;
+  return `${jauges()}<div class="defile"><div class="feuille"><h2>Put history back in order</h2><p>Tap the events from oldest to most recent. Each one in the right place strengthens your weakest gauge.</p>
   <ol class="frise">${R.frise.map(id=>{const n=R.ordre.indexOf(id);return `<li><button data-f="${id}" class="${n>=0?"pris":""}"><span class="num">${n>=0?n+1:"?"}</span><span>${par(id).t}</span></button></li>`}).join("")}</ol></div></div>
-  ${R.ordre.length===R.frise.length?`<button class="or" data-a="corriger">Vérifier</button>`:`<button data-a="effacer" ${R.ordre.length?"":"disabled style='opacity:.5'"}>Effacer l'ordre</button>`}`},
+  ${R.ordre.length===R.frise.length?`<button class="or" data-a="corriger">Check</button>`:`<button data-a="effacer" ${R.ordre.length?"":"disabled style='opacity:.5'"}>Clear the order</button>`}`},
  corrige(){
-  const R=E.run,ok=R.vrai.filter(v=>v.ok).length,n=R.vrai.length;
-  return `${jauges()}<div class="defile"><div class="feuille"><h2>${ok===n?"Frise parfaite":`${ok} bonne${ok>1?"s":""} place${ok>1?"s":""} sur ${n}`}</h2>
-  ${ok===n?"":`<p>Les événements mal placés reviendront dans une prochaine frise.</p>`}
-  <ol class="frise">${R.vrai.map(v=>`<li class="ligne ${v.ok?"ok":""}"><span class="num">${par(v.id).an}</span><span>${par(v.id).t}<small>${v.ok?"Bien placé":"À revoir"}</small></span></li>`).join("")}</ol></div></div>
-  <button class="or" data-a="finchap">${R.chap+1<CHAPITRES.length?"Époque suivante":"Voir mon bilan"}</button>`},
+  const R=P().run,ok=R.vrai.filter(v=>v.ok).length,n=R.vrai.length;
+  return `${jauges()}<div class="defile"><div class="feuille"><h2>${ok===n?"Perfect timeline":`${ok} out of ${n} in the right place`}</h2>
+  ${ok===n?"":`<p>The misplaced events can come back in a later timeline.</p>`}
+  <ol class="frise">${R.vrai.map(v=>`<li class="ligne ${v.ok?"ok":""}"><span class="num">${par(v.id).an}</span><span>${par(v.id).t}<small>${v.ok?"Right place":"To review"}</small></span></li>`).join("")}</ol></div></div>
+  <button class="or" data-a="finchap">${R.chap+1<S().chapters.length?"Next chapter":"See my results"}</button>`},
  crise(){
-  const R=E.run,c=CRISES[R.crise];
-  return `${jauges()}<div class="defile"><div class="feuille"><span class="verdict">${J[R.crise]} à zéro</span><h2>${c[0]}</h2><p>${c[1]}</p><p>Ce que tu as découvert reste dans ton journal. Tu peux rejouer cette époque autrement.</p></div></div>
-  <div class="pile"><button class="or" data-a="rejouer">Rejouer « ${CHAPITRES[R.chap].n} »</button><button class="nu" data-a="titre">Retour à l'accueil</button></div>`},
+  const R=P().run,c=S().crises[R.crise];
+  return `${jauges()}<div class="defile"><div class="feuille"><span class="verdict">${S().gauges[R.crise]} at zero</span><h2>${c[0]}</h2><p>${c[1]}</p><p>What you discovered stays in your journal. You can play this chapter again, differently.</p></div></div>
+  <div class="pile"><button class="or" data-a="rejouer">Replay “${S().chapters[R.chap].n}”</button><button class="nu" data-a="monde">Back to the globe</button></div>`},
  fin(){
-  const R=E.run,ids=Object.keys(R.choix),id=ids.filter(i=>R.choix[i]===par(i).h).length,div=CARTES.filter(c=>R.choix[c.id]&&R.choix[c.id]!==c.h);
-  const fort=R.j.indexOf(Math.max(...R.j)),nb=Object.keys(E.vus).length;
-  const sur=["Tu laisses un pays prospère","Tu laisses un pays soudé","Tu laisses un pays qui croit en ses dirigeants","Tu laisses un pays respecté"][fort];
-  return `${jauges()}<div class="defile"><div class="feuille"><span class="verdict oui">1776-1865</span><h2>${sur}</h2>
-  <p>Tu as suivi l'Histoire ${id} fois sur ${ids.length}, et bien placé ${R.bons} événements sur ${R.total} dans les frises.</p>
-  ${nb<CARTES.length?`<p>Il te reste ${CARTES.length-nb} événement${CARTES.length-nb>1?"s":""} à découvrir : ils sortiront en premier à la prochaine partie.</p>`:`<p>Tu as découvert les ${CARTES.length} événements.</p>`}
-  ${div.length?`<p><b>Là où ton pays a bifurqué</b></p><ol class="frise">${div.map(c=>`<li class="ligne"><span class="num">${c.an}</span><span>${c.t}<small>Toi : ${(R.choix[c.id]==="g"?c.g:c.e)[0].replace(/^./,x=>x.toLowerCase())}</small></span></li>`).join("")}</ol>`:""}</div></div>
-  <div class="pile"><button class="or" data-a="nouvelle">Rejouer depuis 1776</button><button class="nu" data-a="journal">Ouvrir mon journal</button></div>`},
+  const s=S(),R=P().run,ids=Object.keys(R.choix),id=ids.filter(i=>R.choix[i]===par(i).h).length,div=s.cards.filter(c=>R.choix[c.id]&&R.choix[c.id]!==c.h);
+  const fort=R.j.indexOf(Math.max(...R.j)),reste=s.cards.length-Object.keys(P().vus).length;
+  return `${jauges()}<div class="defile"><div class="feuille"><span class="verdict oui">${s.from}–${s.to}</span><h2>${s.endings[fort]}</h2>
+  <p>You followed history ${id} times out of ${ids.length}, and placed ${R.bons} of ${R.total} events correctly in the timelines.</p>
+  ${reste?`<p>You still have ${pl(reste,"event")} to discover: you will see them first in your next game.</p>`:`<p>You discovered all ${s.cards.length} events.</p>`}
+  ${div.length?`<p><b>Where your country took another path</b></p><ol class="frise">${div.map(c=>`<li class="ligne"><span class="num">${c.an}</span><span>${c.t}<small>Your choice: ${libelle(c)}</small></span></li>`).join("")}</ol>`:""}</div></div>
+  <div class="pile"><button class="or" data-a="monde">Back to the globe</button><button class="nu" data-a="nouvelle">Play again from ${s.from}</button></div>`},
  journal(){
-  return `<div class="defile"><div class="feuille journal"><h2>Mon journal</h2><p>Touche un événement pour relire ce qui s'est passé.</p>
-  ${CHAPITRES.map((ch,n)=>`<h3>${ch.n}, ${ch.de}-${ch.a}</h3>${CARTES.filter(c=>c.c===n).map(c=>E.vus[c.id]?`<details><summary><b>${c.an}</b><span>${c.t}</span></summary><p>${c.r}</p></details>`:`<details class="vide"><summary><b>?</b><span>Pas encore découvert</span></summary><p>Continue à jouer pour tomber sur cet événement.</p></details>`).join("")}`).join("")}</div></div>
-  <button class="or" data-a="titre">Retour</button>`}
+  return `<div class="defile"><div class="feuille journal"><h2>My journal</h2><p>Tap an event to read again what happened.</p>
+  ${STORIES.map(s=>`<h2 class="sh">${titreDe(s)}</h2><p>${Object.keys(E.h[s.id].vus).length} of ${s.cards.length} events found</p>${s.chapters.map((ch,n)=>`<h3>${ch.n}, ${ch.de}–${ch.a}</h3>${s.cards.filter(c=>c.c===n).map(c=>E.h[s.id].vus[c.id]?`<details><summary><b>${c.an}</b><span>${c.t}</span></summary><p>${c.r}</p></details>`:`<details class="vide"><summary><b>?</b><span>Not found yet</span></summary><p>Keep playing to come across this event.</p></details>`).join("")}`).join("")}`).join("")}</div></div>
+  <button class="or" data-a="retour">Back</button>`}
 };
-const HORS=["titre","journal","sauvegarde"];
-let vue="titre";
+const HORS=["monde","histoire","journal","sauvegarde"];
+let vue="monde",origine="monde";
 function rendre(v){
-  vue=v||E.run.phase;
-  if(vue!=="titre")sur=false;
-  const n=HORS.includes(vue)?(E.run?.chap||0):E.run.chap;
-  document.documentElement.style.setProperty("--fond",CHAPITRES[n].fond);
+  vue=v||P().run.phase;
+  if(vue!=="histoire")sur=false;
+  if(vue==="monde"||vue==="histoire")origine=vue;
+  const ch=S().chapters[P().run?.chap||0];
+  document.documentElement.style.setProperty("--fond",vue==="monde"||(HORS.includes(vue)&&origine==="monde")?"#a8202c":ch.fond);
+  MUSIQUE.jouer(HORS.includes(vue)&&!(vue==="histoire"&&P().run&&P().run.phase!=="fin")||vue==="fin"?"menu":ch.music);
   sauver();
   $.innerHTML=ecrans[vue]();
   if(vue==="carte")brancher();
-  avant=E.run?[...E.run.j]:[];
+  if(vue==="monde")monterGlobe();
+  avant=P().run?[...P().run.j]:[];
 }
+function monterGlobe(){
+  const nb={};for(const s of STORIES)nb[s.country]=(nb[s.country]||0)+1;
+  GLOBE.monter(document.getElementById("globe"),Object.keys(nb).map(id=>({id,n:nb[id],centre:CENTRES[id]})),f=>{
+    lieu=f?{id:f.id,nom:esc(f.properties.name)}:null;GLOBE.choisirForme(f);majLieu();
+  });
+  if(lieu)GLOBE.choisir(lieu.id);
+}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const majLieu=()=>{const l=document.getElementById("lieu");if(l)l.innerHTML=feuilleMonde()};
 
 /* ── glisser la carte ── */
 let occupe=false;
 function apercu(cote){
-  const R=E.run,c=par(R.main[R.i]),ef=cote?(cote==="g"?c.g:c.e)[1]:[0,0,0,0];
+  const R=P().run,c=par(R.main[R.i]),ef=cote?(cote==="g"?c.g:c.e)[1]:[0,0,0,0];
   document.querySelectorAll(".jauge b").forEach((b,k)=>b.className=!ef[k]?"":Math.abs(ef[k])>=10?"g":"p");
   const a=document.querySelector(".avis");
   a.style.opacity=cote?1:0;
@@ -223,27 +260,32 @@ function brancher(){
   el.onpointerup=()=>fin(true);el.onpointercancel=()=>fin(false);
 }
 const actions={
-  nouvelle,reprendre:()=>rendre(),journal:()=>rendre("journal"),titre:()=>{sur=false;rendre("titre")},
+  nouvelle,reprendre:()=>rendre(),journal:()=>rendre("journal"),retour:()=>rendre(origine),
+  monde(){lieu={id:S().country,nom:S().place};rendre("monde")},histoire(){sur=false;rendre("histoire")},
+  lieu(b){lieu={id:b.dataset.id,nom:""};GLOBE.choisir(b.dataset.id);majLieu()},
+  fermer(){lieu=null;GLOBE.choisir(null);majLieu()},
+  ouvrir(b){E.actif=b.dataset.id;avant=[];rendre("histoire")},
+  son(){MUSIQUE.basculer();document.querySelectorAll("[data-a=son]").forEach(x=>{x.textContent=`Music ${MUSIQUE.coupe?"off":"on"}`;x.setAttribute("aria-pressed",!MUSIQUE.coupe)})},
   sauvegarde(){recu=null;message="";rendre("sauvegarde")},
   async copier(){
     const t=document.getElementById("moncode"),m=document.querySelector(".message");
-    try{await navigator.clipboard.writeText(t.value);m.textContent="Code copié. Colle-le dans tes notes ou envoie-le-toi."}
-    catch{t.focus();t.select();m.textContent="Le code est sélectionné : copie-le avec le menu de ton téléphone."}
+    try{await navigator.clipboard.writeText(t.value);m.textContent="Code copied. Paste it in your notes or send it to yourself."}
+    catch{t.focus();t.select();m.textContent="The code is selected: copy it with your phone's menu."}
   },
   verifier(){
     const t=document.getElementById("code").value;recu=lireCode(t);
-    message=recu?"":t.trim()?"Ce code est incomplet ou n'est pas un code de ce jeu. Rien n'a changé.":"Colle d'abord ton code dans la case.";
+    message=recu?"":t.trim()?"This code is incomplete or is not from this game. Nothing has changed.":"Paste your code in the box first.";
     rendre("sauvegarde");document.getElementById("code").value=t;
     (document.querySelector("[data-a=restaurer]")||document.querySelector(".message")).scrollIntoView({block:"center"});
   },
-  restaurer(){if(!recu)return;E=recu;E.date=Date.now();recu=null;message="";rendre("titre")},
-  jouer(){E.run.phase="carte";rendre()},g:()=>lancer("g"),d:()=>lancer("d"),suite,corriger,
-  effacer(){E.run.ordre=[];rendre()},finchap:finChapitre,rejouer:reprendreChapitre
+  restaurer(){if(!recu)return;E=recu;E.date=Date.now();recu=null;message="";rendre("histoire")},
+  jouer(){P().run.phase="carte";rendre()},g:()=>lancer("g"),d:()=>lancer("d"),suite,corriger,
+  effacer(){P().run.ordre=[];rendre()},finchap:finChapitre,rejouer:reprendreChapitre
 };
 $.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.f){const o=E.run.ordre,i=o.indexOf(b.dataset.f);i>=0?o.splice(i,1):o.push(b.dataset.f);return rendre()}
-  actions[b.dataset.a]?.();
+  if(b.dataset.f){const o=P().run.ordre,i=o.indexOf(b.dataset.f);i>=0?o.splice(i,1):o.push(b.dataset.f);return rendre()}
+  actions[b.dataset.a]?.(b);
 });
 $.addEventListener("input",e=>{if(e.target.id==="code"&&recu){recu=null;const t=e.target.value;rendre("sauvegarde");const c=document.getElementById("code");c.value=t;c.focus()}});
 addEventListener("pagehide",sauver);
@@ -252,7 +294,7 @@ addEventListener("keydown",e=>{if(vue==="carte"&&e.key==="ArrowLeft")lancer("g")
 function demarrer(d){
   const s=valider(d?.E)||lire();
   if(s)E=s;
-  rendre(HORS.includes(d?.vue)?d.vue:d?.vue&&E.run?E.run.phase:"titre");
+  rendre(HORS.includes(d?.vue)?d.vue:d?.vue&&P().run?P().run.phase:"monde");
 }
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({E,vue}));

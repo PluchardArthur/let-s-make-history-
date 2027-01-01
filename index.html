@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Let’s make history</title>
-<meta name="claude:search" content="Jeu mobile en français pour apprendre l'histoire des États-Unis de 1776 à 1865. On glisse des cartes à gauche ou à droite pour conseiller le pouvoir, on surveille quatre jauges, puis on remet les événements dans l'ordre sur une frise. Cartes colorées et animées, avec des personnages qui parlent et bougent, dans le genre des jeux de décisions par cartes.">
+<meta name="claude:search" content="Mobile history game. The menu is a 3D globe to spin, where the player taps a country and picks a story. In each story, swipe animated character cards left or right to advise the leaders, keep four gauges alive, then put events back in order on a timeline. Two stories about the United States: 1776 to 1865, and 1970 to today. Every era has its own music.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#a8202c">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Libre+Franklin:wght@400;500;600;700&display=swap">
@@ -11,7 +11,14 @@
 </head>
 <body>
 <main id="jeu"></main>
-<script src="cartes.js"></script>
+<script src="stories/us1.js"></script>
+<script src="stories/us2.js"></script>
+<script src="lib/d3-array.min.js"></script>
+<script src="lib/d3-geo.min.js"></script>
+<script src="lib/topojson-client.min.js"></script>
+<script src="lib/world.js"></script>
+<script src="globe.js"></script>
+<script src="musique.js"></script>
 <script src="dessins.js"></script>
 <script src="jeu.js"></script>
 </body>

@@ -1,37 +1,43 @@
 # Let’s make history
 
-Un jeu de cartes sur téléphone pour apprendre l'histoire des États-Unis, de 1776 à 1865. Première version jouable.
+A mobile card game to learn history. Spin a 3D globe, pick a country, pick a story, and advise its leaders.
 
-## Le principe
+Play: https://lets-make-history.pages.dev
 
-- Une carte, une crise, deux réponses : on glisse à gauche ou à droite.
-- Quatre jauges à tenir : Trésor, Union, Opinion, Diplomatie. À zéro, c'est la crise et on rejoue l'époque.
-- Après chaque choix, le jeu raconte ce qui s'est vraiment passé.
-- À la fin de chaque époque, on remet des événements dans l'ordre. Ceux qui sont mal placés reviennent plus tard.
-- Le journal garde tous les événements découverts.
-- La progression s'enregistre toute seule après chaque geste, dans le navigateur. L'écran Sauvegarde donne un code pour la retrouver sur un autre appareil.
+## How it works
 
-Il y a 35 événements répartis en 5 époques ; chaque partie en tire 6 par époque, en commençant par ceux qu'on n'a jamais vus.
+- One card, one crisis, two answers: swipe left or right.
+- Keep four gauges above zero. At zero you face a crisis and replay the chapter.
+- After each choice, the game tells what really happened.
+- At the end of each chapter, put events back in order. Misplaced ones can come back later.
+- Progress is saved in the browser after every move. The Save screen gives a code to continue on another device.
 
-Les personnages qui parlent sont fictifs, comme leurs répliques. Les faits racontés après chaque choix sont historiques ; les effets sur les jauges sont des choix de jeu.
+The characters and their lines are fictional. The facts shown after each choice are historical; the effects on the gauges are game balance, not judgments.
 
-## Lancer le jeu
+## Stories
 
-Ouvrir `index.html` dans un navigateur. Il n'y a rien à installer.
+| Place | Story | Years | Events |
+| --- | --- | --- | --- |
+| United States | 1. Birth of a nation | 1776–1865 | 35 |
+| United States | 2. Modern America | 1970–today | 29 |
 
-## Les fichiers
+## Files
 
-| Fichier | Contenu |
+| File | Content |
 | --- | --- |
-| `cartes.js` | Les époques et les événements (tout le contenu historique) |
-| `dessins.js` | Les personnages et les décors en SVG |
-| `jeu.js` | Les règles et les écrans |
-| `style.css` | L'apparence |
+| `stories/` | One file per story: chapters, cards, gauges, endings |
+| `globe.js` | The 3D globe |
+| `dessins.js` | Characters, scenery and animated effects (SVG) |
+| `musique.js`, `music/` | Music player and loops |
+| `tools/` | The music scores (`compose.js`) and the script that writes the MP3 files |
+| `jeu.js`, `style.css` | Rules, screens, saves, look |
+| `lib/` | d3-geo, d3-array, topojson-client (ISC) and Natural Earth country shapes |
 
-## Ajouter une carte
+## Add a story
 
-Dans `cartes.js`, copier une carte existante et changer son `id`. `g` est la réponse de gauche, `e` celle de droite, et `h` indique le choix de l'Histoire (`"g"` ou `"d"`). Les effets suivent l'ordre Trésor, Union, Opinion, Diplomatie. Les cartes sont rangées par date.
+1. Copy a file of `stories/`, change its `id`, `country` (ISO 3166-1 numeric code) and content. Card ids must be unique across all stories.
+2. Load it in `index.html`.
+3. For a new country, add its longitude and latitude to `CENTRES` in `jeu.js`. The pin and the gold color appear on the globe.
+4. In `dessins.js`, give each card an effect in `ANIMS`.
 
-## Animer une carte
-
-Dans `dessins.js`, `ANIMS` associe chaque événement à un ou plusieurs effets de `EFFETS` (neige, canons, pièces, feux…). Le décor et le personnage sont animés automatiquement.
+To try it on a computer: `python3 -m http.server`, then open http://localhost:8000.

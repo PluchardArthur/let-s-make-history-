@@ -61,11 +61,40 @@ const contenu=()=>JSON.stringify(E.h);
 let dernier="",bloque=false;
 function sauver(){
   const c=contenu();
-  if(c!==dernier){if(dernier&&aJoue())E.date=Date.now();dernier=c}
+  if(c!==dernier){if(dernier&&aJoue()){E.date=Date.now();prevoir()}dernier=c}
   try{localStorage.setItem(CLE,JSON.stringify(E));bloque=false}catch{bloque=true}
 }
 const aJoue=()=>Object.values(E.h).some(p=>p.run||Object.keys(p.vus).length);
-const faireCode=()=>"LMH2."+btoa(JSON.stringify({v:2,actif:E.actif,h:E.h})).replace(/=+$/,"");
+// Code court : une copie de la partie est gardée en ligne (functions/api/save.js), rien ne part avant l'ouverture de l'écran Save.
+// nuage : {code, key, retard}. La clé reste sur l'appareil, retard = des coups n'ont pas encore été envoyés.
+const CLE_CODE="lmh-code";
+let nuage=null,minuteur=0,envoi=null;
+try{const n=JSON.parse(localStorage.getItem(CLE_CODE));if(n&&/^[A-Z]{3}-\d{3}$/.test(n.code)&&typeof n.key==="string")nuage={code:n.code,key:n.key,retard:!!n.retard}}catch{}
+const garder=()=>{try{localStorage.setItem(CLE_CODE,JSON.stringify(nuage))}catch{}};
+const poster=()=>fetch("/api/save",{method:"POST",keepalive:true,headers:{"content-type":"application/json"},body:JSON.stringify({data:{v:2,actif:E.actif,h:E.h,date:E.date},code:nuage?.code,key:nuage?.key})});
+function prevoir(){if(!nuage)return;nuage.retard=true;garder();clearTimeout(minuteur);minuteur=setTimeout(()=>envoyer().catch(()=>{}),2500)}
+// un seul envoi à la fois ; s'il y a eu un coup entre-temps, on renvoie
+function envoyer(){
+  clearTimeout(minuteur);
+  return envoi||=(async()=>{
+    try{
+      for(;;){
+        const c=contenu(),x=await poster();if(!x.ok)throw Error(x.status);
+        const n=await x.json();nuage={code:n.code,key:n.key,retard:c!==contenu()};garder();
+        if(!nuage.retard)return;
+      }
+    }finally{envoi=null}
+  })();
+}
+async function majCode(){
+  if(!aJoue())return;
+  let ok=true;
+  if(!nuage||nuage.retard)try{await envoyer()}catch{ok=false}
+  const t=document.getElementById("moncode"),b=document.querySelector("[data-a=copier]"),a=document.getElementById("aide");if(!t)return;
+  t.textContent=nuage?.code||"· · ·";b.disabled=!nuage;b.hidden=!nuage;
+  a.textContent=ok?"It always holds your latest progress, and it never changes on this device.":nuage?"No connection: your last moves will be added to this code later.":"No connection: open this screen again when you are online to get your code.";
+}
+// anciens codes longs, toujours acceptés
 function lireCode(t){
   const m=t.replace(/\s+/g,"").match(/^LMH([12])\.([A-Za-z0-9+/]+)$/);
   if(!m)return null;
@@ -77,6 +106,15 @@ function quand(){
   if(!E.date)return "Game saved";
   const d=new Date(E.date),h=d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
   return d.toDateString()===new Date().toDateString()?`Game saved at ${h}`:`Game saved on ${d.toLocaleDateString("en-GB",{day:"numeric",month:"long"})} at ${h}`;
+}
+// rend une partie, null si le code n'existe pas ; échoue sans connexion
+async function chercher(t){
+  const m=t.toUpperCase().replace(/[^A-Z0-9]/g,"").match(/^([A-Z]{3})(\d{3})$/);
+  if(!m)return lireCode(t);
+  const r=await fetch(`/api/save?code=${m[1]}-${m[2]}`);
+  if(r.status===404||r.status===400){if((await r.json()).error)return null}
+  if(!r.ok)throw Error(r.status);
+  return valider((await r.json()).data);
 }
 const etat=(p,s)=>!p.run?"Not started":p.run.phase==="fin"?"Finished":`Chapter ${p.run.chap+1} of ${s.chapters.length}`;
 const resume=N=>STORIES.map(s=>`${s.title}: ${etat(N.h[s.id],s).toLowerCase()}, ${pl(Object.keys(N.h[s.id].vus).length,"event")} found`).join(". ");
@@ -161,11 +199,11 @@ const ecrans={
   <p class="etat">${sur?"Your journal will be kept.":quand()}</p></div>`},
  sauvegarde(){
   return `<div class="defile"><div class="feuille"><h2>Save</h2><p><b>${quand()}</b></p>
-  <p>The game saves after every move, on this device. To continue somewhere else, or just to be safe, keep this code.</p>
-  ${aJoue()?`<textarea id="moncode" readonly rows="3" aria-label="My save code">${faireCode()}</textarea><button class="plein" data-a="copier">Copy my code</button>`:`<p>You will get a code as soon as you start playing.</p>`}
+  <p>The game saves after every move, on this device. To continue on another one, type this code there.</p>
+  ${aJoue()?`<p class="code" id="moncode" aria-live="polite">${nuage?.code||"· · ·"}</p><p class="aide" id="aide">${nuage?"":"Getting your code…"}</p><button class="plein" data-a="copier" ${nuage?"":"hidden"}>Copy my code</button>`:`<p>You will get a code as soon as you start playing.</p>`}
   <h3>Continue with a code</h3>
-  <textarea id="code" rows="3" placeholder="Paste your code here" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Code to restore"></textarea>
-  ${recu?`<p>After loading, you will have: ${resume(recu)}.${aJoue()?" This replaces your current progress.":""}</p><button class="plein" data-a="restaurer">Load and continue</button>`:`<button class="plein" data-a="verifier">Read this code</button>`}
+  <input id="code" placeholder="ABC-123" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-label="Code to restore">
+  ${recu?`<p>After loading, you will have: ${resume(recu)}.${aJoue()?" This replaces your current progress.":""}</p><button class="plein" data-a="restaurer">Load and continue</button>`:`<button class="plein" data-a="verifier">Find my game</button>`}
   <p class="message" role="status">${message}</p></div></div>
   <button class="or" data-a="retour">Back</button>`},
  chapitre(){
@@ -228,6 +266,7 @@ function rendre(v){
   $.innerHTML=ecrans[vue]();
   if(vue==="carte")brancher();
   if(vue==="monde")monterGlobe();
+  if(vue==="sauvegarde")majCode();
   avant=P().run?[...P().run.j]:[];
 }
 function monterGlobe(){
@@ -272,12 +311,17 @@ const actions={
   sauvegarde(){recu=null;message="";rendre("sauvegarde")},
   async copier(){
     const t=document.getElementById("moncode"),m=document.querySelector(".message");
-    try{await navigator.clipboard.writeText(t.value);m.textContent="Code copied. Paste it in your notes or send it to yourself."}
-    catch{t.focus();t.select();m.textContent="The code is selected: copy it with your phone's menu."}
+    try{await navigator.clipboard.writeText(t.textContent);m.textContent="Code copied."}
+    catch{getSelection().selectAllChildren(t);m.textContent="The code is selected: copy it, or just write it down."}
   },
-  verifier(){
-    const t=document.getElementById("code").value;recu=lireCode(t);
-    message=recu?"":t.trim()?"This code is incomplete or is not from this game. Nothing has changed.":"Paste your code in the box first.";
+  async verifier(b){
+    const t=document.getElementById("code").value;
+    if(!t.trim()){document.querySelector(".message").textContent="Type your code in the box first.";return}
+    if(b)b.disabled=true;document.querySelector(".message").textContent="Looking for your game…";
+    let N=null,panne=false;try{N=await chercher(t)}catch{panne=true}
+    const c=document.getElementById("code");if(!c)return;
+    if(c.value!==t){if(b)b.disabled=false;document.querySelector(".message").textContent="";return}
+    recu=N;message=N?"":panne?"The game could not be reached. Check your connection and try again.":"No game has this code. Check it and try again. Nothing has changed.";
     rendre("sauvegarde");document.getElementById("code").value=t;
     (document.querySelector("[data-a=restaurer]")||document.querySelector(".message")).scrollIntoView({block:"center"});
   },
@@ -291,13 +335,16 @@ $.addEventListener("click",e=>{
   actions[b.dataset.a]?.(b);
 });
 $.addEventListener("input",e=>{if(e.target.id==="code"&&recu){recu=null;const t=e.target.value;rendre("sauvegarde");const c=document.getElementById("code");c.value=t;c.focus()}});
-addEventListener("pagehide",sauver);
+addEventListener("pagehide",()=>{sauver();if(nuage?.retard)poster().catch(()=>{})});
+addEventListener("online",()=>{if(nuage?.retard)envoyer().catch(()=>{})});
+$.addEventListener("keydown",e=>{if(e.target.id==="code"&&e.key==="Enter"&&!recu)actions.verifier(document.querySelector("[data-a=verifier]"))});
 addEventListener("keydown",e=>{if(vue==="carte"&&e.key==="ArrowLeft")lancer("g");if(vue==="carte"&&e.key==="ArrowRight")lancer("d")});
 
 function demarrer(d){
   const s=valider(d?.E)||lire();
   if(s)E=s;
   rendre(HORS.includes(d?.vue)?d.vue:d?.vue&&P().run?P().run.phase:"monde");
+  if(nuage?.retard)envoyer().catch(()=>{});
 }
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({E,vue}));

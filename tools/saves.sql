@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS saves(code TEXT PRIMARY KEY,key TEXT NOT NULL,data TEXT NOT NULL,created TEXT NOT NULL,updated TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS saves_created ON saves(created);

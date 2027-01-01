@@ -10,7 +10,7 @@ Play: https://lets-make-history.pages.dev
 - Keep four gauges above zero. At zero you face a crisis and replay the chapter.
 - After each choice, the game tells what really happened.
 - At the end of each chapter, put events back in order. Misplaced ones can come back later.
-- Progress is saved in the browser after every move. The Save screen gives a code to continue on another device.
+- Progress is saved in the browser after every move. The Save screen gives a short code, like `KTM-492`, to continue on another device.
 
 The characters and their lines are fictional. The facts shown after each choice are historical; the effects on the gauges are game balance, not judgments.
 
@@ -31,6 +31,7 @@ The characters and their lines are fictional. The facts shown after each choice 
 | `musique.js`, `music/` | Music player and loops |
 | `tools/` | The music scores (`compose.js`) and the script that writes the MP3 files |
 | `jeu.js`, `style.css` | Rules, screens, saves, look |
+| `functions/api/save.js`, `tools/saves.sql` | Short save codes: a Cloudflare Pages Function and its D1 table (binding `DB`) |
 | `lib/` | d3-geo, d3-array, topojson-client (ISC) and Natural Earth country shapes |
 
 ## Add a story
@@ -40,4 +41,4 @@ The characters and their lines are fictional. The facts shown after each choice 
 3. For a new country, add its longitude and latitude to `CENTRES` in `jeu.js`. The pin and the gold color appear on the globe.
 4. In `dessins.js`, give each card an effect in `ANIMS`.
 
-To try it on a computer: `python3 -m http.server`, then open http://localhost:8000.
+To try it on a computer: `python3 -m http.server`, then open http://localhost:8000. For the save codes too: `npx wrangler pages dev . --d1 DB`, after creating the table with `tools/saves.sql`.

@@ -177,13 +177,12 @@ let avant=[];
 const jauges=()=>{const R=P().run;return `<div class="jauges">${S().gauges.map((n,k)=>`<div class="jauge ${R.j[k]<=20?"bas":""}" role="img" aria-label="${n}: ${R.j[k]} out of 100"><b></b><i style="--v0:${avant[k]??R.j[k]}%;--v:${R.j[k]}%;--i:${ICO[k].replace(/"/g,"'")}"></i><span>${n}</span></div>`).join("")}<button class="pause" data-a="histoire" aria-label="Pause, your game is saved"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg></button></div>`};
 // grand écran : l'illustration reste à gauche du texte ; cachée sur téléphone
 const decor=()=>{const R=P().run;return `<div class="scene decor"><div class="carte">${carteSVG(par(R.main[Math.min(R.i,R.main.length-1)]))}</div></div>`};
-const libelle=c=>(P().run.choix[c.id]==="g"?c.g:c.e)[0].replace(/^./,x=>x.toLowerCase());
 const pied=()=>`<div class="pied"><button class="nu" data-a="journal">Journal</button><button class="nu" data-a="sauvegarde">Save</button><button class="nu" data-a="son" aria-pressed="${!MUSIQUE.coupe}">Music ${MUSIQUE.coupe?"off":"on"}</button></div>`;
 const feuilleMonde=()=>{
-  if(!lieu)return `<h2>Pick a place</h2><p>Spin the globe and tap a country to find its stories.</p><button class="or" data-a="lieu" data-id="840">United States, ${pl(STORIES.length,"story").replace("storys","stories")}</button>`;
+  if(!lieu)return `<h2>Pick a place</h2><p>Spin the globe and tap a country to find its periods.</p><button class="or" data-a="lieu" data-id="840">United States, ${pl(STORIES.length,"period")}</button>`;
   const hs=STORIES.filter(s=>s.country===lieu.id);
   return `<div class="tete-lieu"><h2>${hs[0]?.place||lieu.nom}</h2><button class="fermer" data-a="fermer" aria-label="Back to the whole globe">×</button></div>
-  ${hs.length?hs.map((s,n)=>{const p=E.h[s.id],vus=Object.keys(p.vus).length;return `<button class="histoire" data-a="ouvrir" data-id="${s.id}"><span class="num">${n+1}</span><span><b>${s.title}</b><small>${s.from}–${s.to===2026?"today":s.to} · ${etat(p,s)}</small><i class="barre"><i style="width:${vus/s.cards.length*100}%"></i></i></span></button>`}).join(""):`<p>No story here yet. The gold countries on the globe have one.</p>`}`;
+  ${hs.length?hs.map((s,n)=>{const p=E.h[s.id],vus=Object.keys(p.vus).length;return `<button class="histoire" data-a="ouvrir" data-id="${s.id}"><span class="num">${n+1}</span><span><b>${s.title}</b><small>${s.from}–${s.to===2026?"today":s.to} · ${etat(p,s)}</small><i class="barre"><i style="width:${vus/s.cards.length*100}%"></i></i></span></button>`}).join(""):`<p>No period here yet. The gold countries on the globe have one.</p>`}`;
 };
 const ecrans={
  monde(){
@@ -193,8 +192,8 @@ const ecrans={
  histoire(){
   const s=S(),p=P(),R=p.run,n=STORIES.filter(x=>x.country===s.country).indexOf(s)+1;
   return `<div class="affiche">${carteSVG(par(s.cover))}</div>
-  <div class="titre"><p class="ans">${s.place}, story ${n}</p><h1>${s.title}</h1><p>${s.intro}</p></div>
-  <div class="pile">${R&&R.phase!=="fin"?`<button class="or" data-a="reprendre">Resume: ${s.chapters[R.chap].n}, ${s.chapters[R.chap].de}–${s.chapters[R.chap].a}</button><button data-a="nouvelle">${sur?"Yes, erase this game":`Start over in ${s.from}`}</button>`:`<button class="or" data-a="nouvelle">Start in ${s.from}</button>`}
+  <div class="titre"><p class="ans">${s.place}, period ${n}</p><h1>${s.title}</h1><p>${s.intro}</p></div>
+  <div class="pile">${R&&R.phase!=="fin"?`<button class="or" data-a="reprendre">Resume: ${s.chapters[R.chap].n}, ${s.chapters[R.chap].de}–${s.chapters[R.chap].a}</button><button data-a="nouvelle">${sur?"Yes, erase this game":`Start over in ${s.from}`}</button>`:`${R?`<button class="or" data-a="reprendre">See my recap</button><button data-a="nouvelle">Play again from ${s.from}</button>`:`<button class="or" data-a="nouvelle">Start in ${s.from}</button>`}`}
   <div class="pied"><button class="nu" data-a="monde">Globe</button><button class="nu" data-a="journal">Journal</button><button class="nu" data-a="son" aria-pressed="${!MUSIQUE.coupe}">Music ${MUSIQUE.coupe?"off":"on"}</button></div>
   <p class="etat">${sur?"Your journal will be kept.":quand()}</p></div>`},
  sauvegarde(){
@@ -220,7 +219,7 @@ const ecrans={
   <div class="choix"><button data-a="g">←&nbsp;${c.g[0]}</button><button data-a="d">${c.e[0]}&nbsp;→</button></div>`},
  revele(){
   const R=P().run,c=par(R.main[R.i]),co=R.choix[c.id],oui=co===c.h,ef=(co==="g"?c.g:c.e)[1];
-  return `${decor()}${jauges()}<div class="defile"><div class="feuille"><span class="verdict ${oui?"oui":""}">${oui?"Just like in history":"Your story takes another path"}</span>
+  return `${decor()}${jauges()}<div class="defile"><div class="feuille"><span class="verdict ${oui?"oui":""}">${oui?"Just like in history":"Your country takes another path"}</span>
   <div class="an">${c.an}</div><h2>${c.t}</h2><p>${oui?"":`You chose “${(co==="g"?c.g:c.e)[0]}”. Here is what really happened. `}${c.r}</p>
   <div class="effets">${S().gauges.map((n,k)=>ef[k]?`<span>${n} <b>${ef[k]>0?"+":"−"}${Math.abs(ef[k])}</b></span>`:"").join("")}</div></div></div>
   <button class="or" data-a="suite">Continue</button>`},
@@ -240,12 +239,14 @@ const ecrans={
   return `${decor()}${jauges()}<div class="defile"><div class="feuille"><span class="verdict">${S().gauges[R.crise]} at zero</span><h2>${c[0]}</h2><p>${c[1]}</p><p>What you discovered stays in your journal. You can play this chapter again, differently.</p></div></div>
   <div class="pile"><button class="or" data-a="rejouer">Replay “${S().chapters[R.chap].n}”</button><button class="nu" data-a="monde">Back to the globe</button></div>`},
  fin(){
-  const s=S(),R=P().run,ids=Object.keys(R.choix),id=ids.filter(i=>R.choix[i]===par(i).h).length,div=s.cards.filter(c=>R.choix[c.id]&&R.choix[c.id]!==c.h);
+  // récap : chaque choix de la partie, comparé à ce qui s'est vraiment passé
+  const s=S(),R=P().run,faits=s.cards.filter(c=>R.choix[c.id]),bon=c=>R.choix[c.id]===c.h,id=faits.filter(bon).length;
   const fort=R.j.indexOf(Math.max(...R.j)),reste=s.cards.length-Object.keys(P().vus).length;
-  return `${decor()}${jauges()}<div class="defile"><div class="feuille"><span class="verdict oui">${s.from}–${s.to}</span><h2>${s.endings[fort]}</h2>
-  <p>You followed history ${id} times out of ${ids.length}, and placed ${R.bons} of ${R.total} events correctly in the timelines.</p>
-  ${reste?`<p>You still have ${pl(reste,"event")} to discover: you will see them first in your next game.</p>`:`<p>You discovered all ${s.cards.length} events.</p>`}
-  ${div.length?`<p><b>Where your country took another path</b></p><ol class="frise">${div.map(c=>`<li class="ligne"><span class="num">${c.an}</span><span>${c.t}<small>Your choice: ${libelle(c)}</small></span></li>`).join("")}</ol>`:""}</div></div>
+  const ligne=c=>`<details class="${bon(c)?"bon":"faux"}"><summary><b>${c.an}</b><span>${c.t}<small>You chose: ${(R.choix[c.id]==="g"?c.g:c.e)[0]}</small>${bon(c)?"":`<small>In history: ${(c.h==="g"?c.g:c.e)[0]}</small>`}</span><em>${bon(c)?"✓ Right":"✗ Wrong"}</em></summary><p>${c.r}</p></details>`;
+  return `${decor()}${jauges()}<div class="defile"><div class="feuille journal recap"><span class="verdict oui">${s.from}–${s.to}</span><h2>${s.endings[fort]}</h2>
+  <p>You placed ${R.bons} of ${R.total} events correctly in the timelines. ${reste?`You still have ${pl(reste,"event")} to discover: you will see them first in your next game.`:`You discovered all ${s.cards.length} events.`}</p>
+  <h2 class="sh">Your choices: ${id} right out of ${faits.length}</h2><p>“Right” means that your choice matches what really happened, not that it was a good decision. Tap an event to read what happened.</p>
+  ${s.chapters.map((ch,n)=>{const l=faits.filter(c=>c.c===n);return l.length?`<h3>${ch.n}, ${ch.de}–${ch.a}<span>${l.filter(bon).length} of ${l.length} right</span></h3>${l.map(ligne).join("")}`:""}).join("")}</div></div>
   <div class="pile"><button class="or" data-a="monde">Back to the globe</button><button class="nu" data-a="nouvelle">Play again from ${s.from}</button></div>`},
  journal(){
   return `<div class="defile"><div class="feuille journal"><h2>My journal</h2><p>Tap an event to read again what happened.</p>

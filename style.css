@@ -103,6 +103,12 @@ button.nu{background:none;color:inherit;text-decoration:underline;text-underline
 .journal details p{margin:0 0 14px;font-size:16px}
 .journal .vide{color:#6c6472;font-weight:400}
 .journal h3{margin:22px 0 4px;font-size:18px}
+/* récap de fin de période */
+.recap h3{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.recap h3 span{font-weight:400;font-size:.85em;white-space:nowrap}
+.recap summary{grid-template-columns:56px 1fr auto;gap:0 10px;padding:10px 0}
+.recap small{display:block;font-weight:400;font-size:.88em;margin-top:2px}
+.recap summary em{font-style:normal;font-size:.88em;white-space:nowrap;border-radius:8px;padding:4px 9px}
+.recap .bon em{background:#d5efd9;color:#14532a}.recap .faux em{background:#fbdcdc;color:#8c1420}
 /* animations des cartes : seulement des déplacements et des fondus, pour rester fluide sur téléphone */
 svg .a{transform-box:fill-box;transform-origin:center}
 svg .loin,svg .pres{transform-origin:180px 250px}
@@ -221,7 +227,7 @@ svg .main{transform-box:fill-box;transform-origin:50% 100%;animation:main .62s e
   .question{font-size:calc(var(--t)*1.5)}.feuille h2{font-size:calc(var(--t)*1.9)}.feuille .an{font-size:calc(var(--t)*3.6)}
   .jauge{font-size:calc(var(--t)*.8)}.jauge i{width:calc(var(--t)*2.3);height:calc(var(--t)*2.3)}
   .histoire b{font-size:calc(var(--t)*1.1)}.histoire small,.frise .ligne small{font-size:calc(var(--t)*.85)}
-  .frise .ligne,.journal summary{font-size:var(--t)}.frise button,.frise .ligne,.journal summary{grid-template-columns:calc(var(--t)*3.4) 1fr}
+  .frise .ligne,.journal summary{font-size:var(--t)}.frise button,.frise .ligne,.journal summary{grid-template-columns:calc(var(--t)*3.4) 1fr}.recap summary{grid-template-columns:calc(var(--t)*3.4) 1fr auto}
   .carte .avis{font-size:calc(var(--t)*1.3)}
   #jeu[data-vue=journal],#jeu[data-vue=sauvegarde]{max-width:calc(var(--t)*46)}
 }

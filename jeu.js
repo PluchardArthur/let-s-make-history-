@@ -73,7 +73,7 @@ const ecrans={
  titre(){
   const R=E.run,nb=Object.keys(E.vus).length;
   return `<div class="affiche">${carteSVG(par("decl"))}</div>
-  <div class="titre"><h1>Le Conseiller</h1><p>Les États-Unis de 1776 à 1865. À chaque crise, c'est toi qu'on écoute.</p></div>
+  <div class="titre"><h1 lang="en">Let’s make history</h1><p>Les États-Unis de 1776 à 1865. À chaque crise, c'est toi qu'on écoute.</p></div>
   <div class="pile">${R&&R.phase!=="fin"?`<button class="or" data-a="reprendre">Reprendre : ${CHAPITRES[R.chap].n}, ${CHAPITRES[R.chap].de}-${CHAPITRES[R.chap].a}</button><button data-a="nouvelle">Recommencer en 1776</button>`:`<button class="or" data-a="nouvelle">Commencer en 1776</button>`}
   <button class="nu" data-a="journal">Mon journal : ${nb} événement${nb>1?"s":""} sur ${CARTES.length}</button></div>`},
  chapitre(){

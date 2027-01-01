@@ -1,4 +1,4 @@
-# Le Conseiller
+# Let’s make history
 
 Un jeu de cartes sur téléphone pour apprendre l'histoire des États-Unis, de 1776 à 1865. Première version jouable.
 

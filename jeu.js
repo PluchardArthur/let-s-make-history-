@@ -121,7 +121,8 @@ function reprendreChapitre(){
 }
 
 /* ── écrans ── */
-const jauges=()=>`<div class="jauges">${J.map((n,k)=>`<div class="jauge ${E.run.j[k]<=20?"bas":""}" role="img" aria-label="${n} : ${E.run.j[k]} sur 100"><b></b><i style="--v:${E.run.j[k]}%;--i:${ICO[k].replace(/"/g,"'")}"></i><span>${n}</span></div>`).join("")}<button class="pause" data-a="titre" aria-label="Pause, la partie est enregistrée"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg></button></div>`;
+let avant=[];
+const jauges=()=>`<div class="jauges">${J.map((n,k)=>`<div class="jauge ${E.run.j[k]<=20?"bas":""}" role="img" aria-label="${n} : ${E.run.j[k]} sur 100"><b></b><i style="--v0:${avant[k]??E.run.j[k]}%;--v:${E.run.j[k]}%;--i:${ICO[k].replace(/"/g,"'")}"></i><span>${n}</span></div>`).join("")}<button class="pause" data-a="titre" aria-label="Pause, la partie est enregistrée"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg></button></div>`;
 const ecrans={
  titre(){
   const R=E.run,nb=Object.keys(E.vus).length;
@@ -150,7 +151,7 @@ const ecrans={
   return `${jauges()}<div class="date"><span>${c.d}</span><span>${R.i+1} sur ${R.main.length}</span></div>
   <p class="question">${c.q}</p>
   <div class="scene"><div class="carte" id="carte">${carteSVG(c)}<div class="avis"></div><div class="nom">${c.qui}</div></div></div>
-  <div class="choix"><button data-a="g">← ${c.g[0]}</button><button data-a="d">${c.e[0]} →</button></div>`},
+  <div class="choix"><button data-a="g">←&nbsp;${c.g[0]}</button><button data-a="d">${c.e[0]}&nbsp;→</button></div>`},
  revele(){
   const R=E.run,c=par(R.main[R.i]),co=R.choix[c.id],oui=co===c.h,ef=(co==="g"?c.g:c.e)[1];
   return `${jauges()}<div class="defile"><div class="feuille"><span class="verdict ${oui?"oui":""}">${oui?"Comme dans l'Histoire":"Ton histoire diverge"}</span>
@@ -196,6 +197,7 @@ function rendre(v){
   sauver();
   $.innerHTML=ecrans[vue]();
   if(vue==="carte")brancher();
+  avant=E.run?[...E.run.j]:[];
 }
 
 /* ── glisser la carte ── */
@@ -216,8 +218,8 @@ function lancer(cote){
 function brancher(){
   const el=document.getElementById("carte");let x0=null,dx=0;
   el.onpointerdown=e=>{if(occupe)return;x0=e.clientX;dx=0;el.setPointerCapture(e.pointerId);el.classList.remove("lache")};
-  el.onpointermove=e=>{if(x0===null||occupe)return;dx=e.clientX-x0;el.style.transform=`translateX(${dx}px) rotate(${dx/22}deg)`;apercu(Math.abs(dx)>28?(dx<0?"g":"d"):null)};
-  const fin=ok=>{if(x0===null)return;x0=null;if(ok&&Math.abs(dx)>80)lancer(dx<0?"g":"d");else{el.classList.add("lache");el.style.transform="";apercu(null)}};
+  el.onpointermove=e=>{if(x0===null||occupe)return;dx=e.clientX-x0;el.style.transform=`translateX(${dx}px) rotate(${dx/22}deg)`;el.style.setProperty("--dx",Math.max(-200,Math.min(200,dx)));apercu(Math.abs(dx)>28?(dx<0?"g":"d"):null)};
+  const fin=ok=>{if(x0===null)return;x0=null;if(ok&&Math.abs(dx)>80)lancer(dx<0?"g":"d");else{el.classList.add("lache");el.style.transform="";el.style.setProperty("--dx",0);apercu(null)}};
   el.onpointerup=()=>fin(true);el.onpointercancel=()=>fin(false);
 }
 const actions={

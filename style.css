@@ -1,3 +1,4 @@
+@property --v{syntax:"<percentage>";inherits:true;initial-value:0%}
 :root{--fond:#a8202c;--encre:#1c1420;--papier:#fff;--or:#ffd257;--titre:"Abril Fatface",Didot,"Bodoni 72",Georgia,serif;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
@@ -17,6 +18,8 @@ button.nu{background:none;color:inherit;text-decoration:underline;text-underline
 .jauges{display:grid;grid-template-columns:repeat(4,1fr) 44px;gap:8px;align-items:center}
 .jauge{display:grid;justify-items:center;gap:3px;font-size:13px;position:relative;padding-top:9px}
 .jauge i{width:36px;height:36px;--m:0;background:linear-gradient(to top,#fff var(--v),rgba(255,255,255,.28) var(--v));-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.jauge i{animation:jauge .9s ease-out}
+@keyframes jauge{from{--v:var(--v0)}}
 .jauge.bas i{background:linear-gradient(to top,var(--or) var(--v),rgba(255,255,255,.28) var(--v))}
 .jauge b{position:absolute;top:0;width:0;height:0;border-radius:50%;background:#fff;transform:translateY(-50%);margin-top:3px;transition:.15s}
 .jauge b.p{width:6px;height:6px}.jauge b.g{width:11px;height:11px}
@@ -81,5 +84,61 @@ textarea:focus-visible{outline:3px solid var(--fond);outline-offset:1px}
 .journal details p{margin:0 0 14px;font-size:16px}
 .journal .vide{color:#6c6472;font-weight:400}
 .journal h3{margin:22px 0 4px;font-size:18px}
+/* animations des cartes : seulement des déplacements et des fondus, pour rester fluide sur téléphone */
+svg .a{transform-box:fill-box;transform-origin:center}
+svg .loin,svg .pres{transform-origin:180px 250px}
+svg .loin{transform:translateX(calc(var(--dx,0)*-.05px)) scale(1.08)}
+svg .pres{transform:translateX(calc(var(--dx,0)*.07px))}
+svg .regard{transform:translateX(calc(var(--dx,0)*.018px))}
+.lache .loin,.lache .pres,.lache .regard{transition:transform .28s}
+svg .arrive{animation:arrive .6s cubic-bezier(.2,1.3,.4,1)}
+svg .souffle{animation:souffle 2.4s ease-in-out infinite alternate}
+svg .tete{transform-origin:180px 300px;animation:hoche 3.7s ease-in-out infinite alternate}
+svg .paupiere{transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0);animation:cligne 4.3s linear infinite}
+svg .souffle{transform-origin:180px 460px}
+svg .parle{transform-box:fill-box;transform-origin:50% 30%;transform:scaleY(0);animation:parle 6.5s linear .35s infinite}
+svg .cherche{animation:cherche 7s ease-in-out infinite}
+svg .sourcil{animation:sourcil 5.2s ease-in-out infinite}
+svg .bras{transform-origin:300px 470px;animation:bras 6.5s ease-in-out .2s infinite}
+svg .main{transform-box:fill-box;transform-origin:50% 100%;animation:main .62s ease-in-out infinite alternate}
+.carte .arrive{rotate:calc(var(--dx,0)*.03deg);transform-origin:180px 460px}
+.lache .arrive{transition:rotate .28s}
+@keyframes parle{0%,38%,100%{transform:scaleY(0)}3%,13%,24%,33%{transform:scaleY(1)}8%,19%,28%{transform:scaleY(.25)}}
+@keyframes cherche{0%,42%,100%{transform:translateX(0)}47%,60%{transform:translateX(-3.5px)}65%,80%{transform:translateX(3.5px)}86%{transform:translateX(0)}}
+@keyframes sourcil{0%,8%{transform:translateY(0)}13%,24%{transform:translateY(-6px)}30%,100%{transform:translateY(0)}}
+@keyframes bras{0%{transform:translateY(150px) rotate(14deg)}9%,34%{transform:translateY(0) rotate(0)}17%{transform:translateY(-7px) rotate(-5deg)}26%{transform:translateY(-4px) rotate(4deg)}46%,100%{transform:translateY(150px) rotate(14deg)}}
+@keyframes main{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+@keyframes arrive{from{transform:translateY(90px)}}
+@keyframes souffle{to{transform:translateY(4px)}}
+@keyframes hoche{from{transform:rotate(-1.3deg)}to{transform:rotate(1.6deg)}}
+@keyframes cligne{0%,94%,100%{transform:scaleY(0)}96%,98%{transform:scaleY(1)}}
+@keyframes derive{to{transform:translateX(560px)}}
+@keyframes traverse{to{transform:translateX(520px)}}
+@keyframes tombe{to{transform:translate(var(--x),490px) rotate(var(--r))}}
+@keyframes tourne{50%{transform:scaleX(.1)}}
+@keyframes roule{from{transform:rotate(calc(var(--a)*-1))}to{transform:rotate(var(--a))}}
+@keyframes bascule{from{transform:rotate(-15deg)}to{transform:rotate(15deg)}}
+@keyframes contre{from{transform:rotate(15deg)}to{transform:rotate(-15deg)}}
+@keyframes roue{to{transform:rotate(360deg)}}
+@keyframes bat{to{transform:scaleY(.3)}}
+@keyframes onde{from{transform:translateY(calc(var(--h)*-1))}to{transform:translateY(var(--h))}}
+@keyframes vague{to{transform:translateX(-80px)}}
+@keyframes rideau{from{transform:skewX(-1deg)}to{transform:skewX(2.5deg)}}
+@keyframes scint{50%{opacity:.35}}
+@keyframes halo{from{transform:scale(.85)}to{transform:scale(1.25)}}
+@keyframes flotte{from{transform:translate(0,0);opacity:.2}to{transform:translate(-14px,-34px);opacity:.9}}
+@keyframes luciole{from{transform:translate(0,0);opacity:0}to{transform:translate(16px,-24px);opacity:1}}
+@keyframes monte{from{transform:translateY(0) scale(.4);opacity:.9}to{transform:translate(14px,-80px) scale(1.9);opacity:0}}
+@keyframes braise{from{transform:translate(0,0);opacity:1}to{transform:translate(var(--x),-210px);opacity:0}}
+@keyframes flamme{from{transform:scale(1,.88) skewX(-5deg)}to{transform:scale(.86,1.16) skewX(6deg)}}
+@keyframes flash{0%,2%{opacity:0}4%{opacity:var(--f,1)}7%{opacity:.15}9%{opacity:var(--f,1)}16%,100%{opacity:0}}
+@keyframes boulet{0%{transform:translate(0,0);opacity:0}4%{opacity:1}25%{transform:translate(calc(var(--x)*.35),-92px)}35%{transform:translate(calc(var(--x)*.5),-104px)}45%{transform:translate(calc(var(--x)*.65),-92px)}68%{transform:translate(var(--x),0);opacity:1}70%,100%{transform:translate(var(--x),0);opacity:0}}
+@keyframes eclate{0%{transform:scale(0);opacity:1}35%{transform:scale(1.1);opacity:1}60%,100%{transform:scale(1.4);opacity:0}}
+@keyframes brille{0%,100%{transform:scale(0) rotate(0)}50%{transform:scale(1.25) rotate(60deg)}}
+@keyframes signe{0%,8%{stroke-dashoffset:1}60%,100%{stroke-dashoffset:0}}
+@keyframes plume{0%,8%{transform:translate(0,0)}17%{transform:translate(10px,-9px)}26%{transform:translate(18px,0)}36%{transform:translate(30px,-5px)}48%{transform:translate(52px,-3px)}60%{transform:translate(74px,-6px)}72%,86%{transform:translate(78px,-34px) rotate(8deg)}100%{transform:translate(0,0)}}
+@keyframes brise{0%,40%{transform:none}50%,88%{transform:translate(var(--x),16px) rotate(var(--r))}100%{transform:none}}
+@keyframes tient{0%,42%{opacity:1}44%,96%{opacity:0}100%{opacity:1}}
+@keyframes casse{0%,41%{transform:scale(0);opacity:1}56%{transform:scale(1.4);opacity:0}100%{transform:scale(0);opacity:0}}
 @media(max-height:640px){#jeu{gap:8px}.question{font-size:16px}.jauge i{width:28px;height:28px}.choix button{min-height:46px;font-size:15px}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}svg .a[style*=flash],svg .a[style*=eclate],svg .a[style*=casse]{opacity:0}}

@@ -31,3 +31,7 @@ Ouvrir `index.html` dans un navigateur. Il n'y a rien à installer.
 ## Ajouter une carte
 
 Dans `cartes.js`, copier une carte existante et changer son `id`. `g` est la réponse de gauche, `e` celle de droite, et `h` indique le choix de l'Histoire (`"g"` ou `"d"`). Les effets suivent l'ordre Trésor, Union, Opinion, Diplomatie. Les cartes sont rangées par date.
+
+## Animer une carte
+
+Dans `dessins.js`, `ANIMS` associe chaque événement à un ou plusieurs effets de `EFFETS` (neige, canons, pièces, feux…). Le décor et le personnage sont animés automatiquement.

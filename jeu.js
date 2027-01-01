@@ -18,8 +18,57 @@ const par=id=>CARTES.find(c=>c.id===id);
 const melange=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const neuf=()=>({vus:{},revoir:[],run:null});
 let E=neuf();
-const lire=()=>{try{return JSON.parse(localStorage.getItem(CLE))}catch{return null}};
-const sauver=()=>{try{localStorage.setItem(CLE,JSON.stringify(E))}catch{}};
+
+/* ── sauvegarde ── */
+// Tout ce qui est relu (navigateur ou code collé) passe par valider() : rien d'inattendu n'entre dans le jeu.
+const PHASES=["chapitre","carte","revele","frise","corrige","crise","fin"];
+function valider(s){
+  if(!s||typeof s!=="object"||!s.vus||typeof s.vus!=="object")return null;
+  const N=neuf(),id=x=>typeof x==="string"&&!!par(x),ent=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
+  const ids=l=>Array.isArray(l)&&l.every(id)&&new Set(l).size===l.length, jau=l=>Array.isArray(l)&&l.length===4&&l.every(v=>ent(v,0,100));
+  for(const k of Object.keys(s.vus))if(id(k))N.vus[k]=1;
+  if(Array.isArray(s.revoir))N.revoir=[...new Set(s.revoir.filter(id))];
+  if(Number.isFinite(s.date))N.date=s.date;
+  const R=s.run;
+  if(R&&typeof R==="object"&&ent(R.chap,0,CHAPITRES.length-1)&&PHASES.includes(R.phase)&&ids(R.main)&&R.main.length&&R.main.every(x=>par(x).c===R.chap)
+    &&ent(R.i,0,R.main.length)&&jau(R.j)&&jau(R.debut)&&ent(R.bons,0,1e6)&&ent(R.total,0,1e6)&&R.choix&&typeof R.choix==="object"){
+    const C={};for(const k in R.choix)if(id(k)&&(R.choix[k]==="g"||R.choix[k]==="d"))C[k]=R.choix[k];
+    const ok={chapitre:true,fin:true,carte:R.i<R.main.length,revele:R.i<R.main.length&&!!C[R.main[R.i]],crise:ent(R.crise,0,3),
+      frise:ids(R.frise)&&ids(R.ordre)&&R.ordre.every(x=>R.frise.includes(x)),
+      corrige:Array.isArray(R.vrai)&&R.vrai.length>0&&R.vrai.every(v=>v&&id(v.id))}[R.phase];
+    if(ok){
+      N.run={j:[...R.j],choix:C,bons:R.bons,total:R.total,chap:R.chap,i:R.i,main:[...R.main],debut:[...R.debut],phase:R.phase};
+      if(R.phase==="crise")N.run.crise=R.crise;
+      if(R.phase==="frise"){N.run.frise=[...R.frise];N.run.ordre=[...R.ordre]}
+      if(R.phase==="corrige")N.run.vrai=R.vrai.map(v=>({id:v.id,ok:!!v.ok}));
+    }
+  }
+  return N;
+}
+const lire=()=>{try{return valider(JSON.parse(localStorage.getItem(CLE)))}catch{return null}};
+const contenu=()=>JSON.stringify({...E,date:0});
+let dernier="",bloque=false;
+function sauver(){
+  const c=contenu();
+  if(c!==dernier){if(dernier&&aJoue())E.date=Date.now();dernier=c}
+  try{localStorage.setItem(CLE,JSON.stringify(E));bloque=false}catch{bloque=true}
+}
+const aJoue=()=>!!E.run||Object.keys(E.vus).length>0;
+const faireCode=()=>"LMH1."+btoa(JSON.stringify({vus:E.vus,revoir:E.revoir,run:E.run})).replace(/=+$/,"");
+function lireCode(t){
+  const m=t.replace(/\s+/g,"").match(/^LMH1\.([A-Za-z0-9+/]+)$/);
+  if(!m)return null;
+  try{return valider(JSON.parse(atob(m[1])))}catch{return null}
+}
+function quand(){
+  if(bloque)return "Ton navigateur bloque l'enregistrement. Garde un code de sauvegarde.";
+  if(!aJoue())return "Ta partie s'enregistrera toute seule.";
+  if(!E.date)return "Partie enregistrée";
+  const d=new Date(E.date),h=d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+  return d.toDateString()===new Date().toDateString()?`Partie enregistrée à ${h}`:`Partie enregistrée le ${d.toLocaleDateString("fr-FR",{day:"numeric",month:"long"})} à ${h}`;
+}
+const resume=S=>{const n=Object.keys(S.vus).length,R=S.run;return `${R?(R.phase==="fin"?"partie terminée":`époque « ${CHAPITRES[R.chap].n} »`):"aucune partie en cours"}, ${n} événement${n>1?"s":""} dans le journal`};
+let recu=null,message="",sur=false;
 
 /* ── règles ── */
 function ouvrirChapitre(n){
@@ -29,7 +78,11 @@ function ouvrirChapitre(n){
   const main=melange(dispo).sort((a,b)=>note(b)-note(a)).slice(0,PAR_CHAP).map(c=>c.id);
   Object.assign(R,{chap:n,i:0,main:CARTES.filter(c=>main.includes(c.id)).map(c=>c.id),debut:[...R.j],phase:"chapitre"});
 }
-function nouvelle(){E.run={j:[50,50,50,50],choix:{},bons:0,total:0};ouvrirChapitre(0);rendre()}
+function nouvelle(){
+  // une partie en cours n'est jamais effacée sans confirmation
+  if(E.run&&E.run.phase!=="fin"&&!sur){sur=true;return rendre("titre")}
+  sur=false;navigator.storage?.persist?.().catch(()=>{});
+  E.run={j:[50,50,50,50],choix:{},bons:0,total:0};ouvrirChapitre(0);rendre()}
 function choisir(cote){
   const R=E.run,c=par(R.main[R.i]),ef=(cote==="g"?c.g:c.e)[1];
   R.j=R.j.map((v,k)=>Math.max(0,Math.min(100,v+ef[k])));
@@ -68,14 +121,24 @@ function reprendreChapitre(){
 }
 
 /* ── écrans ── */
-const jauges=()=>`<div class="jauges">${J.map((n,k)=>`<div class="jauge ${E.run.j[k]<=20?"bas":""}" role="img" aria-label="${n} : ${E.run.j[k]} sur 100"><b></b><i style="--v:${E.run.j[k]}%;--i:${ICO[k].replace(/"/g,"'")}"></i><span>${n}</span></div>`).join("")}</div>`;
+const jauges=()=>`<div class="jauges">${J.map((n,k)=>`<div class="jauge ${E.run.j[k]<=20?"bas":""}" role="img" aria-label="${n} : ${E.run.j[k]} sur 100"><b></b><i style="--v:${E.run.j[k]}%;--i:${ICO[k].replace(/"/g,"'")}"></i><span>${n}</span></div>`).join("")}<button class="pause" data-a="titre" aria-label="Pause, la partie est enregistrée"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg></button></div>`;
 const ecrans={
  titre(){
   const R=E.run,nb=Object.keys(E.vus).length;
   return `<div class="affiche">${carteSVG(par("decl"))}</div>
   <div class="titre"><h1 lang="en">Let’s make history</h1><p>Les États-Unis de 1776 à 1865. À chaque crise, c'est toi qu'on écoute.</p></div>
-  <div class="pile">${R&&R.phase!=="fin"?`<button class="or" data-a="reprendre">Reprendre : ${CHAPITRES[R.chap].n}, ${CHAPITRES[R.chap].de}-${CHAPITRES[R.chap].a}</button><button data-a="nouvelle">Recommencer en 1776</button>`:`<button class="or" data-a="nouvelle">Commencer en 1776</button>`}
-  <button class="nu" data-a="journal">Mon journal : ${nb} événement${nb>1?"s":""} sur ${CARTES.length}</button></div>`},
+  <div class="pile">${R&&R.phase!=="fin"?`<button class="or" data-a="reprendre">Reprendre : ${CHAPITRES[R.chap].n}, ${CHAPITRES[R.chap].de}-${CHAPITRES[R.chap].a}</button><button data-a="nouvelle">${sur?"Oui, effacer cette partie":"Recommencer en 1776"}</button>`:`<button class="or" data-a="nouvelle">Commencer en 1776</button>`}
+  <div class="deux"><button class="nu" data-a="journal">Journal : ${nb} sur ${CARTES.length}</button><button class="nu" data-a="sauvegarde">Sauvegarde</button></div>
+  <p class="etat">${sur?"Ton journal sera conservé.":quand()}</p></div>`},
+ sauvegarde(){
+  return `<div class="defile"><div class="feuille"><h2>Sauvegarde</h2><p><b>${quand()}</b></p>
+  <p>Le jeu enregistre après chaque geste, sur cet appareil. Pour continuer ailleurs, ou par sécurité, garde ce code.</p>
+  ${aJoue()?`<textarea id="moncode" readonly rows="3" aria-label="Mon code de sauvegarde">${faireCode()}</textarea><button class="plein" data-a="copier">Copier mon code</button>`:`<p>Tu auras un code dès que tu auras commencé à jouer.</p>`}
+  <h3>Reprendre avec un code</h3>
+  <textarea id="code" rows="3" placeholder="Colle ton code ici" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Code à restaurer"></textarea>
+  ${recu?`<p>Ce code contient : ${resume(recu)}.${aJoue()?" Il remplacera ta progression actuelle.":""}</p><button class="plein" data-a="restaurer">Remplacer et continuer</button>`:`<button class="plein" data-a="verifier">Lire ce code</button>`}
+  <p class="message" role="status">${message}</p></div></div>
+  <button class="or" data-a="titre">Retour</button>`},
  chapitre(){
   const R=E.run,c=CHAPITRES[R.chap];
   return `<div class="affiche haut">${carteSVG(par(R.main[R.main.length-1]))}</div>
@@ -123,14 +186,16 @@ const ecrans={
   ${CHAPITRES.map((ch,n)=>`<h3>${ch.n}, ${ch.de}-${ch.a}</h3>${CARTES.filter(c=>c.c===n).map(c=>E.vus[c.id]?`<details><summary><b>${c.an}</b><span>${c.t}</span></summary><p>${c.r}</p></details>`:`<details class="vide"><summary><b>?</b><span>Pas encore découvert</span></summary><p>Continue à jouer pour tomber sur cet événement.</p></details>`).join("")}`).join("")}</div></div>
   <button class="or" data-a="titre">Retour</button>`}
 };
+const HORS=["titre","journal","sauvegarde"];
 let vue="titre";
 function rendre(v){
   vue=v||E.run.phase;
-  const n=vue==="titre"||vue==="journal"?(E.run?.chap||0):E.run.chap;
+  if(vue!=="titre")sur=false;
+  const n=HORS.includes(vue)?(E.run?.chap||0):E.run.chap;
   document.documentElement.style.setProperty("--fond",CHAPITRES[n].fond);
+  sauver();
   $.innerHTML=ecrans[vue]();
   if(vue==="carte")brancher();
-  sauver();
 }
 
 /* ── glisser la carte ── */
@@ -156,7 +221,20 @@ function brancher(){
   el.onpointerup=()=>fin(true);el.onpointercancel=()=>fin(false);
 }
 const actions={
-  nouvelle,reprendre:()=>rendre(),journal:()=>rendre("journal"),titre:()=>rendre("titre"),
+  nouvelle,reprendre:()=>rendre(),journal:()=>rendre("journal"),titre:()=>{sur=false;rendre("titre")},
+  sauvegarde(){recu=null;message="";rendre("sauvegarde")},
+  async copier(){
+    const t=document.getElementById("moncode"),m=document.querySelector(".message");
+    try{await navigator.clipboard.writeText(t.value);m.textContent="Code copié. Colle-le dans tes notes ou envoie-le-toi."}
+    catch{t.focus();t.select();m.textContent="Le code est sélectionné : copie-le avec le menu de ton téléphone."}
+  },
+  verifier(){
+    const t=document.getElementById("code").value;recu=lireCode(t);
+    message=recu?"":t.trim()?"Ce code est incomplet ou n'est pas un code de ce jeu. Rien n'a changé.":"Colle d'abord ton code dans la case.";
+    rendre("sauvegarde");document.getElementById("code").value=t;
+    (document.querySelector("[data-a=restaurer]")||document.querySelector(".message")).scrollIntoView({block:"center"});
+  },
+  restaurer(){if(!recu)return;E=recu;E.date=Date.now();recu=null;message="";rendre("titre")},
   jouer(){E.run.phase="carte";rendre()},g:()=>lancer("g"),d:()=>lancer("d"),suite,corriger,
   effacer(){E.run.ordre=[];rendre()},finchap:finChapitre,rejouer:reprendreChapitre
 };
@@ -165,12 +243,14 @@ $.addEventListener("click",e=>{
   if(b.dataset.f){const o=E.run.ordre,i=o.indexOf(b.dataset.f);i>=0?o.splice(i,1):o.push(b.dataset.f);return rendre()}
   actions[b.dataset.a]?.();
 });
+$.addEventListener("input",e=>{if(e.target.id==="code"&&recu){recu=null;const t=e.target.value;rendre("sauvegarde");const c=document.getElementById("code");c.value=t;c.focus()}});
+addEventListener("pagehide",sauver);
 addEventListener("keydown",e=>{if(vue==="carte"&&e.key==="ArrowLeft")lancer("g");if(vue==="carte"&&e.key==="ArrowRight")lancer("d")});
 
 function demarrer(d){
-  const s=d?.E||lire();
-  if(s&&s.vus)E=Object.assign(neuf(),s);
-  rendre(d?.vue&&(E.run||d.vue==="titre"||d.vue==="journal")?d.vue:"titre");
+  const s=valider(d?.E)||lire();
+  if(s)E=s;
+  rendre(HORS.includes(d?.vue)?d.vue:d?.vue&&E.run?E.run.phase:"titre");
 }
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({E,vue}));
